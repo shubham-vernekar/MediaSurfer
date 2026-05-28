@@ -78,15 +78,20 @@ class DebridFilesSerializer(serializers.ModelSerializer):
 
     
     def get_videos(self, obj):
+        if isinstance(obj, dict):
+            return 0
         return obj.videos.all().count()
     
     def get_posters(self, obj):
+        if isinstance(obj, dict):
+            return []
+        
         poster_urls = list(
             obj.videos.all()
             .exclude(poster='')
             .values_list('poster', flat=True)
         )
-        posters = ["/media/" + p.replace("\\", "/") for p in random.sample(poster_urls, min(10, len(poster_urls)))]
+        posters = ["/media/" + p.replace("\\", "/") for p in random.sample(poster_urls, min(13, len(poster_urls)))]
         return posters
     
     def get_task_id(self, obj):

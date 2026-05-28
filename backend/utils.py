@@ -119,6 +119,7 @@ def add_debrid_videos(instance):
             extention = os.path.splitext(video_file.get("path", "Unknown").split("/")[-1])[1].replace(".", ""),
             size = round(int(video_file.get("bytes", 0))/float(1048576),3),
             parent = instance,
+            debrid_filepath = video_file.get("path"),
             debrid_link = link
         )
 
@@ -134,7 +135,9 @@ def unrestrict_link(link):
     }
     response = requests.post(url, headers=headers, data=data)
     if response.status_code == 200:
-        return response.json().get("download")
+        return response.json().get("download"), "Success"
+    else:
+        return None, response.json().get("error")
     
 
 def get_debrid_info(stream_url, timeout=30):

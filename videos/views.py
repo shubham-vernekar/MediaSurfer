@@ -210,6 +210,12 @@ class DebridVideoListCreateAPIView(generics.ListCreateAPIView):
         qs = super().get_queryset(*args, **kwargs)
         qs = qs.search(self.request.GET)
         return qs
+    
+    def list(self, request, *args, **kwargs):
+        response = super().list(request, *args, **kwargs)
+        qs = self.get_queryset()
+        response.data["context"] = getattr(qs, "_search_context", "")
+        return response
 
 class DebridVideoDeleteAPIView(generics.DestroyAPIView):
     queryset = DebridVideo.objects.all()
@@ -225,10 +231,16 @@ class DebridVideoDetailAPIView(generics.RetrieveAPIView):
 
     def retrieve(self, request, *args, **kwargs):
         instance = self.get_object()
-        stream_url = self.get_stream_url(instance.debrid_link)
+        stream_url, sts = self.get_stream_url(instance.debrid_link)
         if not stream_url:
             return Response(
-                {"error": "Failed to unrestrict link"},
+                {
+                    "error": "Failed to unrestrict link",
+                    "debrid_link": instance.debrid_link,
+                    "status": sts,
+                    "title": instance.title,
+                    "parent": instance.parent.title,
+                 },
                 status=status.HTTP_502_BAD_GATEWAY
             )
         
@@ -250,9 +262,10 @@ class DebridVideoDetailAPIView(generics.RetrieveAPIView):
         cache_key = f"rd_stream_{hash(debrid_link)}"
         cached = cache.get(cache_key)
         if cached:
-            return cached
-        stream_url = unrestrict_link(debrid_link)
+            return cached , "Success"
+        stream_url, status = unrestrict_link(debrid_link)
         if stream_url:
             cache.set(cache_key, stream_url, timeout=3600)
-
-        return stream_url
+            return stream_url, "Success"
+        else:
+            return stream_url, status

@@ -40,3 +40,15 @@
 .unsupported-player-button:hover img {
     filter: none;
 }
+
+.debrid-error-details{
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    row-gap: 0.5em;
+    font-size: 1.1em;
+}
+
+.debrid-error-message{
+    font-size: 1.3em;
+}

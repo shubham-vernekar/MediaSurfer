@@ -34,6 +34,7 @@ function DebridPlayerPage() {
   const [favorite, SetFavorite] = useState(false);
   const [relatedVideos, SetRelatedVideos] = useState([]);
   const [callbackData, SetCallbackData] = useState([]);
+  const [debridError, SetDebridError] = useState(null);
   
   const [views, SetViews] = useState(0);
   const navigate = useNavigate();
@@ -85,7 +86,10 @@ function DebridPlayerPage() {
         SetLoading(false)
       })
       .catch((error) => {
+        // console.log(error.response.data);
+        SetDebridError(error.response?.data || null);
         SetVideoFound(false)
+        SetLoading(false)
       });
 
       axios({
@@ -125,6 +129,10 @@ function DebridPlayerPage() {
             document.title = videoTitle;
           }
 
+          if (response.data.subtitle_url) {
+            SetSubtitleURL(response.data.subtitle_url)
+          }
+
           SetVideoData(response.data);
           SetRelatedVideos(response.data.related_videos)
           SetVideoSupported(SUPPORTED_VIDEO_EXTENSIONS.includes(response.data.extention?.toLowerCase()))
@@ -142,6 +150,7 @@ function DebridPlayerPage() {
         SetCallbackData(response.data);
         SetProgress(response.data.progress)
         SetWatchTime(response.data.watch_time)
+        SetFavorite(response.data.favourite)
       })
     }
 
@@ -346,6 +355,16 @@ function DebridPlayerPage() {
                       <img src="/static/images/like-remove.svg" width="25px" height="25px" alt="" />
                       <span className='video-player-button-text'>Remove from favourites</span>
                     </div>)}  
+
+                    {!favorite && callbackID && callbackData &&  (<div className='video-player-button' onClick={() => {HandleFavorite(callbackData.id, callbackData.url, callbackData.title, !favorite)}}>
+                      <img src="/static/images/like-add.svg" width="25px" height="25px" alt="" />
+                      <span className='video-player-button-text'>Add to favourites</span>
+                    </div>)}
+                    
+                    {favorite && callbackID && callbackData && (<div className='video-player-button' onClick={() => {HandleFavorite(callbackData.id, callbackData.url, callbackData.title, !favorite)}}>
+                      <img src="/static/images/like-remove.svg" width="25px" height="25px" alt="" />
+                      <span className='video-player-button-text'>Remove from favourites</span>
+                    </div>)}  
                     <DebridAddURLBox/>
                 </div>
 
@@ -382,8 +401,24 @@ function DebridPlayerPage() {
           </div>
         )}
         {!videoFound && (
-          <div className="video-not-found"> 
-            <img src="/static/images/404-no-video.svg" alt="" />
+          <div>
+            <div id="error-box"></div>
+            <div className="video-not-found"> 
+              <img src="/static/images/404-no-video.svg" alt="" />
+              {debridError && (
+                <div className="debrid-error-details">
+                  <div className="debrid-error-message">{debridError.error}</div>
+                  {debridError.title && <div className="debrid-error-parent">{debridError.title}</div>}
+                  {debridError.parent && <div className="debrid-error-parent">{debridError.parent}</div>}
+                  {debridError.status && <div className="debrid-error-status">{debridError.status}</div>}
+                  {debridError.debrid_link && (
+                    <a className="debrid-error-link" href={debridError.debrid_link} target="_blank" rel="noreferrer">
+                      {debridError.debrid_link}
+                    </a>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         )}
         {loading && (

@@ -663,6 +663,7 @@ const handleProgress = () => {
         alt="play"
         className="central-play-button"
         ref={centerPlayButtonRef}
+        onClick={togglePlay}
       ></img>
 
       {showCaptions && (

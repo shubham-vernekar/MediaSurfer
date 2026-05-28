@@ -156,8 +156,13 @@
     column-gap: 2em;
     flex-direction: row;
     justify-content: flex-end;
-    padding: 0 9vw 0 0; 
-    width: 40%;
+    padding: 0 9vw 0 0;
+    align-items: center;
+    flex-wrap: nowrap;
+}
+
+.debrid-list-import-container div{
+    white-space: nowrap;
 }
 
 .debrid-list-import-container div:hover{
@@ -171,7 +176,7 @@
     font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, sans-serif;
     padding: 0 0 0 9vw;
     margin: 1em 0;
-    align-items: flex-end;
+    align-items: center;
 }
 
 .debrid-files-search-input {
@@ -193,4 +198,15 @@
 .real-debrid-filename[contenteditable]:focus {
     background: #252525;
     outline: 1px solid #444;
+}
+
+.debrid-files-input-container span {
+    display: flex;
+    align-items: center;
+    white-space: nowrap;    
+}
+
+.debrid-search-page-filter{
+    display: flex;
+    align-items: center;
 }

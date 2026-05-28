@@ -79,18 +79,27 @@ const DebridFileCard = (props) => {
   };
 
   useEffect(() => {
-    const interval = setInterval(() => {
-        if (props.posters.length > 0){
-            setOpacity(0);
-            setTimeout(() => {
-                currentIndex = (currentIndex + 1) % props.posters.length;
-                setPoster(props.posters[currentIndex])
-                setOpacity(1);
-            }, 500);
-        }
-        }, 4000);
-        return () => clearInterval(interval);
-    }, []);
+    let timeout;
+
+    const schedule = () => {
+        const duration = 2000 + Math.random() * 4000; // random between 2s and 7s
+        timeout = setTimeout(() => {
+            if (props.posters.length > 0) {
+                setOpacity(0);
+                setTimeout(() => {
+                    currentIndex = (currentIndex + 1) % props.posters.length;
+                    setPoster(props.posters[currentIndex]);
+                    setOpacity(1);
+                }, 400);
+            }
+            schedule(); // schedule next with a new random duration
+        }, duration);
+    };
+
+    schedule();
+
+    return () => clearTimeout(timeout);
+}, []);
 
     useEffect(() => {
         console.log(task_id);

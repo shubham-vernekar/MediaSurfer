@@ -59,7 +59,7 @@ class ImportDebrid():
 
             if not download_link:
                 # logging.info(f"Unrestricting Link - {debrid_link}")
-                download_link = unrestrict_link(debrid_link)
+                download_link, _ = unrestrict_link(debrid_link)
 
             if not download_link:
                 logging.warning(f"Download Link Unavailable for {debrid_link}")
@@ -71,7 +71,7 @@ class ImportDebrid():
                 logging.error(f"Download Timed Out - {debrid_link}")
 
             if not video.duration:
-                download_link = unrestrict_link(debrid_link)
+                download_link, _ = unrestrict_link(debrid_link)
                 if not download_link:
                     return "skipped"
                 try:

@@ -2,9 +2,11 @@ import { React, useState, useEffect } from "react";
 import "../../../static/css/debrid/DebridCard.css";
 import { secondsToHHMMSS, getSize, secondsToTimestamp } from '../utils'
 import axios from "axios";
+import { ClipLoader } from "react-spinners";
 
 const DebridCard = (props) => {
   const [favorite, SetFavorite] = useState(props.favorite);
+  const [videoOpening, SetVideoOpening] = useState(false);
 
   const HandleFavorite = (id, url, title, is_favourite) => {
     axios({
@@ -34,14 +36,18 @@ const DebridCard = (props) => {
   };
 
   const OpenLocalPlayer = (debrid_link, videoID) => {
+    SetVideoOpening(true)
+
     axios({
         method: "get",
         url: "/api/debrid-files/open",
         params: {
           debrid_link: debrid_link,
           player: "pot"
-        }
-      });
+        },
+      }).then((response) => {
+        SetVideoOpening(false)
+    });
 
     axios({
         method: "post",
@@ -55,11 +61,9 @@ const DebridCard = (props) => {
       <div className="debrid-card-poster-container">
         <a href={"/debrid/player?id=" + props.vidid} target="_blank">
           <img src={props.poster} alt="Poster Image"/>
-          {/* <img src={"https://img.freepik.com/premium-photo/watercolor-white-paper-texture_87555-17727.jpg?semt=ais_rp_progressive&w=740&q=80"} alt="Online Image"/>  */}
         </a>
       </div>
       {props.watchTime > 1 && (<div className="image-tag-container">
-          {/* <div className="duration-tag debrid-duration-tag">{secondsToTimestamp(props.duration)}</div> */}
           <div className="duration-tag debrid-duration-tag">{secondsToHHMMSS(props.watchTime)}</div>
       </div>)}
       <div className="debrid-card-details-container">
@@ -74,7 +78,12 @@ const DebridCard = (props) => {
             {secondsToTimestamp(props.duration)}
           </div>
           {props.badge && (<div>{props.badge}</div>)}
-          {props.extention && (<div style={{"cursor": "pointer"}} onClick={() => OpenLocalPlayer(props.debrid_link, props.vidid)}>{props.extention.toUpperCase()}</div>)}
+          {videoOpening ? (
+            <ClipLoader size={15} color="currentColor" />
+            ) : (
+            props.extention && (<div style={{"cursor": "pointer"}} onClick={() => OpenLocalPlayer(props.debrid_link, props.vidid)}>{props.extention.toUpperCase()}</div>)
+            )}
+          {/* {props.extention && (<div style={{"cursor": "pointer"}} onClick={() => OpenLocalPlayer(props.debrid_link, props.vidid)}>{props.extention.toUpperCase()}</div>)} */}
           <div className='advert-views-box'> 
             <svg width="13" height="13" fill="currentColor" viewBox="0 0 16 16">
               <path d="M12.5 0H5.914a1.5 1.5 0 0 0-1.06.44L2.439 2.853A1.5 1.5 0 0 0 2 3.914V14.5A1.5 1.5 0 0 0 3.5 16h9a1.5 1.5 0 0 0 1.5-1.5v-13A1.5 1.5 0 0 0 12.5 0Zm-7 2.75a.75.75 0 0 1 .75.75v2a.75.75 0 0 1-1.5 0v-2a.75.75 0 0 1 .75-.75Zm2 0a.75.75 0 0 1 .75.75v2a.75.75 0 0 1-1.5 0v-2a.75.75 0 0 1 .75-.75Zm2.75.75v2a.75.75 0 0 1-1.5 0v-2a.75.75 0 0 1 1.5 0Zm1.25-.75a.75.75 0 0 1 .75.75v2a.75.75 0 0 1-1.5 0v-2a.75.75 0 0 1 .75-.75Z"/>

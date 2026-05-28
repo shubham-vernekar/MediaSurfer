@@ -363,7 +363,7 @@ function VideoPlayerPage() {
           if (response.data.title) {
             params.append("title", response.data.title);
           }
-          params.append("id", vidid);
+          params.append("cid", vidid);
 
           window.location.replace(`/debrid/player?${params.toString()}`);
         }else{

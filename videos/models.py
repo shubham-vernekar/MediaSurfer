@@ -508,9 +508,11 @@ class DebridVideoQuerySet(models.QuerySet):
         query = parameters.get("query", "").lower() 
         parent = parameters.get("parent", None)
         favourite = parameters.get("favourite", None)
+        hiRes = parameters.get("hires", None)
         sort_by = parameters.get("sort_by", None)
         filter = parameters.get("filter", "").lower() 
         qs = self.order_by('-added').order_by(F("last_viewed").desc(nulls_last=True))
+        search_context = []
 
         query = re.sub(r"[\W_]", " ", query)
         query = re.sub(r"\s+", " ", query).strip()
@@ -518,7 +520,11 @@ class DebridVideoQuerySet(models.QuerySet):
         if filter=="favourites":
             favourite = True
 
+        if filter=="hi-rez":
+            hiRes = True   
+
         if query:
+            search_context.append(query)
             if query.startswith('"') and query.endswith('"'):
                 qs = qs.filter(Q(title__icontains=query[1:-1]))
             else:
@@ -539,28 +545,46 @@ class DebridVideoQuerySet(models.QuerySet):
 
         if parent:
             qs = qs.filter(Q(parent__hash=parent))
+            parent_obj = DebridFiles.objects.get(hash=parent)
+            search_context.append(f"pack: {parent_obj.title}")
+
+        if hiRes is not None:
+            if hiRes:
+                search_context.append("Only Hi-Res") 
+            else:
+                search_context.append("Excluding Hi-Res")
+            try:
+                qs = qs.filter(Q(height__gt=1400) | Q(width__gt=2500))
+            except ValidationError:
+                qs = self.none()
 
         if favourite is not None:
+            if favourite:
+                search_context.append("Only Favorites") 
+            else:
+                search_context.append("Excluding Favorites")
             try:
                 qs = qs.filter(Q(favourite=favourite))
             except ValidationError:
                 qs = self.none()
 
         if sort_by:
-            if sort_by == "-?":
-                sort_by = "?"
-            
-            try:
-                if sort_by.startswith('-'):
-                    qs = qs.order_by(F(sort_by[1:]).desc(nulls_last=True))
-                else:
-                    qs = qs.order_by(F(sort_by).asc(nulls_last=True))
-            except (FieldError):
-                qs = self.none()
+            search_context.append(f"Sort By {sort_by}")
+            if sort_by in ("?", "-?"):
+                qs = qs.order_by("?")
+            else:
+                try:
+                    if sort_by.startswith('-'):
+                        qs = qs.order_by(F(sort_by[1:]).desc(nulls_last=True))
+                    else:
+                        qs = qs.order_by(F(sort_by).asc(nulls_last=True))
+                except (FieldError):
+                    qs = self.none()
 
-            if "last_viewed" in sort_by:
-                qs = qs.filter(Q(progress__gte = 1) & Q(last_viewed__isnull = False))
+                if "last_viewed" in sort_by:
+                    qs = qs.filter(Q(progress__gte = 1) & Q(last_viewed__isnull = False))
 
+        qs._search_context = " ".join(search_context) 
         return qs
     
 class DebridVideoManager(models.Manager):
@@ -598,6 +622,7 @@ class DebridVideo(models.Model):
     debrid_link = models.CharField(max_length=1024, blank=True, null=True)
     extention = models.CharField(max_length=10, blank=True, null=True)
     timeouts = models.IntegerField(default=0, blank=True, null=True)
+    debrid_filepath = models.CharField(max_length=2048, blank=True, null=True)
     parent = models.ForeignKey(
         DebridFiles,
         on_delete=models.CASCADE,

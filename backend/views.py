@@ -13,6 +13,7 @@ from stars.models import Star
 from videos.serializer import VideoListSerializer
 from stars.serializer import StarSerializer
 from rest_framework.response import Response
+from rest_framework import status
 import os
 import glob
 import shutil
@@ -588,7 +589,7 @@ class GetDebridDetails(generics.GenericAPIView):
         hostname = urlparse(url).hostname or ""
         title, extention = "", ""
         if not re.match(r".*\.download\.real-debrid\.com$", hostname):
-            url = unrestrict_link(url)
+            url, _ = unrestrict_link(url)
 
         if url:    
             parsed = urlparse(url)
@@ -596,11 +597,38 @@ class GetDebridDetails(generics.GenericAPIView):
             extention = os.path.splitext(unquote(parsed.path.split("/")[-1]).split("/")[-1])[1].replace(".", "")
 
         return url, title, extention
+    
+    def get_movie_id(self, key):
+        matches = re.findall(r"([a-zA-Z]{3,5}-\d{3,4})", key)
+        if matches:
+            return matches[0]
             
             
     def get(self, request):
         debrid_url = request.GET.get("debridURL")
-        debrid_url, title, extention = self.is_debrid_link(debrid_url)
+        movie_id = self.get_movie_id(debrid_url)
+
+        subtitle_url = ""
+        if debrid_url == movie_id: 
+            # Movie code entered
+            print (movie_id)
+            out = StringIO()
+            call_command('gator', movie_id=movie_id, subtitles="yes", stdout=out)
+            gator_data = json.loads(out.getvalue().strip())
+            print (gator_data)
+
+            if not gator_data:
+                return Response({
+                    "error" : "Invalid URL"
+                })
+
+            debrid_url = gator_data.get("download_link")
+            subtitle_url = gator_data.get("subs")
+            debrid_url, title , extention = self.is_debrid_link(debrid_url)
+            title = gator_data.get("title")
+        else:
+            debrid_url, title, extention = self.is_debrid_link(debrid_url)
+
         if debrid_url and is_valid_video_url(debrid_url):
             debrid_url = unquote(debrid_url)
             video_width, video_height, video_duration, video_size = get_debrid_info(debrid_url)
@@ -617,8 +645,8 @@ class GetDebridDetails(generics.GenericAPIView):
             serializer = DebridVideoSerializer(debrid_object)
             data = serializer.data
             data['url'] = debrid_url
-            # data['parent_title'] = ""
-            # data['parent_hash'] = ""
+            if subtitle_url:
+                data['subtitle_url'] = subtitle_url
             qs = DebridVideo.objects.order_by('?')[:25]
             data["related_videos"] = DebridVideoSerializer(qs, many=True).data
             
@@ -732,7 +760,7 @@ class DebridFilesImportAPIView(generics.GenericAPIView):
         import_all = request.data.get("import_all")
         task = import_debrid_videos.delay(debrid_ids, import_all)
         if import_all:
-            DebridFiles.objects.all().update(task_id=task.id)
+            DebridFiles.objects.filter(is_imported=False).update(task_id=task.id)
         else:
             DebridFiles.objects.filter(debrid_id__in=debrid_ids.split(",")).update(task_id=task.id)
             
@@ -742,24 +770,78 @@ class DebridFilesCreateAPIView(generics.ListCreateAPIView):
     queryset = DebridFiles.objects.all()
     serializer_class = DebridFilesSerializer
 
+    debrid_api_headers = {
+            "Authorization": f"Bearer {settings.DEBRID_API_KEY}"
+        }
+
+    def check_expired(self, instance):
+        # print (instance.get("hash"))
+        # debrid_file = DebridFiles.all_objects.get(hash = instance.get("hash"))
+        # print (debrid_file)
+        # print (debrid_file.expired)
+        # debrid_file = DebridFiles.all_objects.get(hash=instance.get("hash"), expired=True)
+        # print (debrid_file)
+        # quit()
+
+        try:
+            debrid_file = DebridFiles.all_objects.get(hash = instance.get("hash"), expired = True)
+        except DebridFiles.DoesNotExist:
+            return False
+        
+            
+        all_videos = DebridVideo.all_objects.filter(parent=debrid_file)
+        api_url = f"{settings.DEBRID_API}/torrents/info/{instance.get('debrid_id')}"
+        response = requests.get(
+            api_url,
+            headers=self.debrid_api_headers
+        )
+ 
+        if response.status_code != 200:
+            return False
+        
+        data = response.json()
+        video_files = data.get("files", [])
+        links = data.get("links", [])
+        selected_files = [f for f in video_files if f.get("selected") == 1]
+
+        for video_file, link in zip(selected_files, links):
+            debrid_filepath = video_file.get("path")
+            
+            try:
+                video_obj = all_videos.get(debrid_filepath = debrid_filepath)
+                video_obj.expired = False
+                video_obj.debrid_link = link
+                video_obj.save()
+            except DebridVideo.DoesNotExist:
+                print ("NF", debrid_filepath)
+                pass
+        
+        debrid_file.expired = False
+        debrid_file.save()
+        return debrid_file
+
+
     def get_queryset(self, *args, **kwargs):
         qs = super().get_queryset(*args, **kwargs)
-        query = self.request.GET.get("query", "").lower()
-        query = re.sub(r"[\W_]", " ", query)
-        query = re.sub(r"\s+", " ", query).strip()
-
-        qs = qs.order_by('-added')#.order_by(F("import_timestamp").desc(nulls_last=True)).order_by('-files')
-        if query:
-            qs = qs.filter(Q(search_text__icontains=query))
-
-        favourites_qs = qs.filter(favourite=True, is_imported=True).order_by('?')
-        rest_qs = qs.filter(favourite=False, is_imported=True).order_by('-added')
-        to_import = qs.filter(is_imported=False).order_by('-added')
-        return list(to_import) + list(favourites_qs) + list(rest_qs)
+        qs = qs.search(self.request.GET)
+        return qs
     
-    def perform_create(self, serializer):
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        existing = self.check_expired(serializer.validated_data)
+
+        if existing:
+            return Response(DebridFilesSerializer(existing).data, status=status.HTTP_200_OK)
+        
         id = shortuuid.ShortUUID().random(length=8)
         serializer.save(id=id)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+    # def perform_create(self, serializer):
+    #     id = shortuuid.ShortUUID().random(length=8)
+    #     serializer.save(id=id)
 
 class DebridFilesDeleteAPIView(generics.GenericAPIView):
     def post(self, request):
@@ -810,7 +892,7 @@ class OpenPlayerDebridView(generics.GenericAPIView):
         debrid_link = request.GET.get("debrid_link", "")
 
         if debrid_link:
-            video_url = unrestrict_link(debrid_link)
+            video_url, _ = unrestrict_link(debrid_link)
 
         if video_url:
             if player == "pot":

@@ -63,10 +63,12 @@ class ImportDebrid():
             count += 1
             debrid_link = video.debrid_link
 
-            download_link = self.all_downloads.get(debrid_link)
-            if not download_link:
-                logging.info(f"Unrestricting Link - {debrid_link}")
-                download_link = unrestrict_link(debrid_link)
+            # download_link = self.all_downloads.get(debrid_link)
+            # if not download_link:
+            #     logging.info(f"Unrestricting Link - {debrid_link}")
+            #     download_link, _ = unrestrict_link(debrid_link)
+
+            download_link, _ = unrestrict_link(debrid_link)
 
             if not download_link:
                 logging.warning(f"Download Link Unavailable for {debrid_link}")
@@ -79,7 +81,7 @@ class ImportDebrid():
 
             if not video.duration:
                 logging.info(f"Link Invalid - Unrestricting again - {debrid_link}")
-                download_link = unrestrict_link(debrid_link)
+                download_link, _ = unrestrict_link(debrid_link)
                 if not download_link:
                     logging.warning(f"Download Link Unavailable {debrid_link}")
                     continue
@@ -106,23 +108,23 @@ class ImportDebrid():
         debrid_file.save()
         
 
-    def get_all_download_links(self):
-        all_downloads = {}
-        page_no = 0
-        while True:
-            page_no += 1
-            url = f"{self.debrid_api}/downloads?limit=5000&page={page_no}"
-            x = requests.get(url, headers=self.headers)
-            if x.status_code==200:
-                downloads = x.json()
-                for download in downloads:
-                    link = download.get("link")
-                    if link:
-                        all_downloads[link] = download.get("download")
-            else:
-                break
+    # def get_all_download_links(self):
+    #     all_downloads = {}
+    #     page_no = 0
+    #     while True:
+    #         page_no += 1
+    #         url = f"{self.debrid_api}/downloads?limit=5000&page={page_no}"
+    #         x = requests.get(url, headers=self.headers)
+    #         if x.status_code==200:
+    #             downloads = x.json()
+    #             for download in downloads:
+    #                 link = download.get("link")
+    #                 if link:
+    #                     all_downloads[link] = download.get("download")
+    #         else:
+    #             break
 
-        return all_downloads
+    #     return all_downloads
 
 
     def start_import_process(self, debrid_ids, import_all):
@@ -137,9 +139,9 @@ class ImportDebrid():
         self.files_to_import = to_import.count()
         logging.info(f"Importing {self.files_to_import} Files")
 
-        if self.files_to_import > 0:
-            logging.info(f"Pre Cacheing all download links")
-            self.all_downloads = self.get_all_download_links()
+        # if self.files_to_import > 0:
+            # logging.info(f"Pre Cacheing all download links")
+            # self.all_downloads = self.get_all_download_links()
 
             # TODO - Remove Stub
             # if os.path.exists("data.pkl"):

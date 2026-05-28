@@ -22,10 +22,14 @@ function DebridManagerPage() {
   const [clearSelectionTick, setClearSelectionTick] = useState(0);
   const [editedTitles, setEditedTitles] = useState({});
   const [searchQuery, SetSearchQuery] = useState(searchParams.get("query") || "");
+  const [sortQuery, SetSortQuery] = useState(searchParams.get("sort_by") || "");
+  const [filterQuery, SetFilterQuery] = useState(searchParams.get("filter") || "");
+
   const [dd_VideosCompleted, SetDD_VideosCompleted] = useState(false);
+  const favoritesButtonRef = useRef(null);
+
   const dd_videosPageLimit = 25
   const df_videosPageLimit = 20
-
 
   const handleDeleteRealDebrid = (debrid_id) => {
     SetLoading(true)
@@ -43,7 +47,7 @@ function DebridManagerPage() {
 
   const handleDeleteDebridFile = (debrid_id) => {
         SetDebridFilesData(prev => prev.filter(file => file.debrid_id !== debrid_id));
-    };
+  };
 
   const handleAdd = (data) => {
     SetLoading(true)
@@ -131,7 +135,9 @@ function DebridManagerPage() {
         params: {
           limit: df_videosPageLimit,
           offset: (df_page_no - 1) * df_videosPageLimit,
-          query: searchQuery
+          query: searchQuery,
+          sort_by: sortQuery,
+          filter: filterQuery,
         },
       }).then((response) => {
         // console.log(response);
@@ -161,7 +167,7 @@ function DebridManagerPage() {
         RefreshDebridFilesData();
         SetDF_page_no(1)
     }
-  }, [searchQuery]);
+  }, [searchQuery, sortQuery, filterQuery]);
 
   useEffect(() => {
     if (managerMode){
@@ -174,7 +180,7 @@ function DebridManagerPage() {
       SetDF_NumberOfPages(Math.ceil(df_videoCount/df_videosPageLimit))
   }, [df_videoCount]);
 
- const onImportComplete = (debrid_id) => {
+  const onImportComplete = (debrid_id) => {
         RefreshDebridFilesData()
     };
 
@@ -196,6 +202,69 @@ function DebridManagerPage() {
   };
 
   const getTitle = (data) => editedTitles[data["id"]] ?? data["filename"];
+
+  const handleSortOnClick = (e) => {
+    let clickedSort = e.currentTarget;
+    let clickedText = clickedSort.innerText
+      .toLowerCase()
+      .replace("latest", "added")
+      .replace("surprise", "?")
+      .trim();
+    let clickedSiblings = clickedSort.parentElement.children;
+    let sameButton = [...clickedSort.classList].includes("selected-filter");
+    [...clickedSiblings].forEach((sib) =>
+      sib.classList.remove("selected-filter")
+    );
+    if (!sameButton) {
+      clickedSort.classList.add("selected-filter");
+      SetSortQuery("-" + clickedText);
+    } else {
+      if (sortQuery === "-" + clickedText && clickedText != "?") {
+        clickedSort.classList.add("selected-filter");
+        SetSortQuery(clickedText);
+      } else {
+        SetSortQuery("");
+      }
+    }
+  };
+
+  const handleFilterOnClick = (e) => {
+    let clickedSort = e.currentTarget;
+    let clickedText = clickedSort.innerText
+    if (clickedText == "Not Favourites"){
+      clickedText = ""
+      favoritesButtonRef.current.innerText = "Favourites"
+    }
+
+    if (clickedText == "Favourites" && filterQuery == "Favourites") {
+        favoritesButtonRef.current.innerText = "Not Favourites"
+        clickedText = "Not Favourites"
+    }
+    
+    SetDF_page_no(1);
+    SetFilterQuery(clickedText);
+
+    console.log("filterQuery:", JSON.stringify(filterQuery));
+    
+  };
+
+  const openRandomSearchVideo = (e) => {
+    axios({
+      method: "get",
+      url: "/api/debrid-files",
+      params: {
+        limit: 1,
+        offset: 1,
+        query: searchQuery,
+        sort_by: "?",
+        filter: filterQuery,
+      },
+    }).then((response) => {
+        if (response.data.results.length>0) {
+            window.open("/debrid?parent="+response.data.results[0]["hash"], '_blank');
+        }
+    });
+  }
 
 
   return (
@@ -323,8 +392,6 @@ function DebridManagerPage() {
                 Debrid Manager
             </div>
 
-
-
             <div className="debrid-files-input-container ">
                 <div className="debrid-input-box">
                     <div>
@@ -340,10 +407,98 @@ function DebridManagerPage() {
                         className="debrid-url-input debrid-files-search-input"
                     />
                 </div>
+
+                <div className="search-page-filter-box">
+                    <div className="search-page-sort" onClick={handleSortOnClick}>
+                    <span>Latest</span>
+                    {sortQuery === "-added" && (
+                        <img
+                        src="/static/images/down.png"
+                        alt=""
+                        className="sort-direction"
+                        />
+                    )}
+                    {sortQuery === "added" && (
+                        <img
+                        src="/static/images/up.png"
+                        alt=""
+                        className="sort-direction"
+                        />
+                    )}
+                    </div>
+                    <div className="search-page-sort" onClick={handleSortOnClick}>
+                    <span>Title</span>
+                    {sortQuery === "-title" && (
+                        <img
+                        src="/static/images/down.png"
+                        alt=""
+                        className="sort-direction"
+                        />
+                    )}
+                    {sortQuery === "title" && (
+                        <img
+                        src="/static/images/up.png"
+                        alt=""
+                        className="sort-direction"
+                        />
+                    )}
+                    </div>
+                    <div className="search-page-sort" onClick={handleSortOnClick}>
+                    <span>Size</span>
+                    {sortQuery === "-size" && (
+                        <img
+                        src="/static/images/down.png"
+                        alt=""
+                        className="sort-direction"
+                        />
+                    )}
+                    {sortQuery === "size" && (
+                        <img
+                        src="/static/images/up.png"
+                        alt=""
+                        className="sort-direction"
+                        />
+                    )}
+                    </div>
+                    <div className="search-page-sort" onClick={handleSortOnClick}>
+                        <span>Views</span>
+                        {sortQuery === "-views" && (
+                            <img
+                            src="/static/images/down.png"
+                            alt=""
+                            className="sort-direction"
+                            />
+                        )}
+                        {sortQuery === "views" && (
+                            <img
+                            src="/static/images/up.png"
+                            alt=""
+                            className="sort-direction"
+                            />
+                        )}
+                    </div>
+                    <div className={`search-page-filter debrid-search-page-filter ${["Favourites", "Not Favourites"].includes(filterQuery) ? "selected-filter" : ""}`} onClick={handleFilterOnClick}>
+                        <span ref={favoritesButtonRef}>Favourites</span>
+                    </div>
+                    
+                    
+                    <div className="search-page-sort" onClick={handleSortOnClick}>
+                        <span>Surprise</span>
+                    </div>
+                
+                    <div>
+                        <img
+                        src="/static/images/dice.png"
+                        alt=""
+                        className="random-button"
+                        onClick={openRandomSearchVideo}
+                        />
+                    </div>
+                </div>
             
                 <div className='debrid-list-import-container'>
                     <div onClick={() => handleImport("", true)}>
-                        Import All
+                        <span>Import All</span>
                     </div>
 
                     {selectedDebridIds.size > 0 && (<div onClick={() => handleImport(Array.from(selectedDebridIds).join(","), false)}>

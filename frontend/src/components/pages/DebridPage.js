@@ -18,6 +18,7 @@ function DebridPage() {
   const [sortQuery, SetSortQuery] = useState(searchParams.get("sort_by") || "");
   const [parentQuery, SetParentQuery] = useState(searchParams.get("parent") || "");
   const [filterQuery, SetFilterQuery] = useState(searchParams.get("filter") || "");
+  const [searchTitle, SetSearchTitle] = useState("");
 
   let page_no = searchParams.get("page") || 1;
   if (page_no < 1) {
@@ -49,6 +50,7 @@ function DebridPage() {
         // console.log(response.data);
         SetVideoData(response.data.results);
         SetVideoCount(response.data.count);
+        SetSearchTitle(response.data.context);
     });
   }, [currentPageNumber, searchQuery, sortQuery, parentQuery, filterQuery]);
 
@@ -111,6 +113,26 @@ function DebridPage() {
     SetVideoData(prev => prev.filter(v => v.id !== id));
   };
 
+  const openRandomSearchVideo = (e) => {
+    axios({
+      method: "get",
+      url: "/api/videos/debrid",
+      params: {
+        limit: 1,
+        offset: 1,
+        query: searchQuery,
+        sort_by: "?",
+        parent: parentQuery,
+        filter: filterQuery,
+      },
+    }).then((response) => {
+
+        if (response.data.results.length>0) {
+            window.open("/debrid/player?id="+response.data.results[0]["id"], '_blank');
+        }
+    });
+  }
+
   return (
     <div>
       <div>
@@ -140,7 +162,8 @@ function DebridPage() {
 
       <div className="search-page-filters-container">
         <div className="search-page-filters-left debrid-page-filters-left">
-          {videoCount || "No"} videos found
+          <div>{videoCount || "No"} videos found</div>
+          <div>{searchTitle}</div>
         </div>
 
         <div className="search-page-filters-right debrid-page-filters-right">
@@ -213,11 +236,22 @@ function DebridPage() {
                 />
               )}
             </div>
-            <div className="search-page-filter" onClick={handleFilterOnClick}>
+            <div className="search-page-filter debrid-search-page-filter" onClick={handleFilterOnClick}>
               <span>Favourites</span>
+            </div>
+            <div className="search-page-filter debrid-search-page-filter" onClick={handleFilterOnClick}>
+              <span>Hi-Rez</span>
             </div>
             <div className="search-page-sort" onClick={handleSortOnClick}>
               <span>Surprise</span>
+            </div>
+            <div>
+                <img
+                src="/static/images/dice.png"
+                alt=""
+                className="random-button"
+                onClick={openRandomSearchVideo}
+                />
             </div>
           </div>
 
