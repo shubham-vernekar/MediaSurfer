@@ -587,16 +587,16 @@ class GetDebridDetails(generics.GenericAPIView):
 
     def is_debrid_link(self, url):
         hostname = urlparse(url).hostname or ""
-        title, extention = "", ""
+        title, extention, error = "", "", ""
         if not re.match(r".*\.download\.real-debrid\.com$", hostname):
-            url, _ = unrestrict_link(url)
+            url, error = unrestrict_link(url)
 
         if url:    
             parsed = urlparse(url)
             title = os.path.splitext(unquote(parsed.path.split("/")[-1]).split("/")[-1])[0]
             extention = os.path.splitext(unquote(parsed.path.split("/")[-1]).split("/")[-1])[1].replace(".", "")
 
-        return url, title, extention
+        return url, title, extention, error
     
     def get_movie_id(self, key):
         matches = re.findall(r"([a-zA-Z]{3,5}-\d{3,4})", key)
@@ -611,11 +611,9 @@ class GetDebridDetails(generics.GenericAPIView):
         subtitle_url = ""
         if debrid_url == movie_id: 
             # Movie code entered
-            print (movie_id)
             out = StringIO()
             call_command('gator', movie_id=movie_id, subtitles="yes", stdout=out)
             gator_data = json.loads(out.getvalue().strip())
-            print (gator_data)
 
             if not gator_data:
                 return Response({
@@ -627,7 +625,7 @@ class GetDebridDetails(generics.GenericAPIView):
             debrid_url, title , extention = self.is_debrid_link(debrid_url)
             title = gator_data.get("title")
         else:
-            debrid_url, title, extention = self.is_debrid_link(debrid_url)
+            debrid_url, title, extention, error = self.is_debrid_link(debrid_url)
 
         if debrid_url and is_valid_video_url(debrid_url):
             debrid_url = unquote(debrid_url)
@@ -652,9 +650,17 @@ class GetDebridDetails(generics.GenericAPIView):
             
             return Response(data)
 
-        return Response({
-            "error" : "Invalid URL"
-        })
+        return Response(
+                {
+                    "error": "Failed to Play URL",
+                    "debrid_link": request.GET.get("debridURL"),
+                    "status": error if error else "Invalid URL",
+                    "title": "",
+                    "parent": "",
+                 },
+                status=status.HTTP_502_BAD_GATEWAY
+            )
+    
 
 class DeleteRealDebrid(generics.GenericAPIView):
     def post(self, request):

@@ -12,7 +12,7 @@ function DebridManagerPage() {
   const [debridData, SetDebridData] = useState([]);
   const [loading, SetLoading] = useState(false);
   const [importing, SetImporting] = useState(false);
-  const [managerMode, SetManagerMode] = useState(false);
+  const [managerMode, SetManagerMode] = useState(true);
   const [debridFilesData, SetDebridFilesData] = useState([]);
   const [dd_page_no, SetDD_page_no] = useState(1);
   const [df_page_no, SetDF_page_no] = useState(1);

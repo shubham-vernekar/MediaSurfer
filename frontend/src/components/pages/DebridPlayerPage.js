@@ -116,30 +116,30 @@ function DebridPlayerPage() {
           'X-CSRFToken': getCookie('csrftoken')
         },
       }).then((response) => {
-        if (response.data.error){
-          // console.log(response.data.error);
-          SetVideoFound(false)
-          SetLoading(false)
+        // console.log(response.data)
+        if (!videoTitle){
+          SetVideoTitle(response.data.title)
+          document.title = response.data.title;
         }else{
-          // console.log(response.data)
-          if (!videoTitle){
-            SetVideoTitle(response.data.title)
-            document.title = response.data.title;
-          }else{
-            document.title = videoTitle;
-          }
-
-          if (response.data.subtitle_url) {
-            SetSubtitleURL(response.data.subtitle_url)
-          }
-
-          SetVideoData(response.data);
-          SetRelatedVideos(response.data.related_videos)
-          SetVideoSupported(SUPPORTED_VIDEO_EXTENSIONS.includes(response.data.extention?.toLowerCase()))
-          SetVideoFound(true)
-          SetLoading(false)
+          document.title = videoTitle;
         }
-      });
+
+        if (response.data.subtitle_url) {
+          SetSubtitleURL(response.data.subtitle_url)
+        }
+
+        SetVideoData(response.data);
+        SetRelatedVideos(response.data.related_videos)
+        SetVideoSupported(SUPPORTED_VIDEO_EXTENSIONS.includes(response.data.extention?.toLowerCase()))
+        SetVideoFound(true)
+        SetLoading(false)
+        
+      }).catch((error) => {
+        // console.log(error.response.data);
+        SetDebridError(error.response?.data || null);
+        SetVideoFound(false)
+        SetLoading(false)
+      });;
     }
 
     if(callbackID){
