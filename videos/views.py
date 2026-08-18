@@ -239,7 +239,11 @@ class DebridVideoDetailAPIView(generics.RetrieveAPIView):
                     "debrid_link": instance.debrid_link,
                     "status": sts,
                     "title": instance.title,
-                    "parent": instance.parent.title,
+                    "parent": {
+                        "title": instance.parent.title,
+                        "id": instance.parent.debrid_id,
+                        "hash": instance.parent.hash,
+                    }
                  },
                 status=status.HTTP_502_BAD_GATEWAY
             )

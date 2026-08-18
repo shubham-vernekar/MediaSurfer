@@ -218,3 +218,48 @@ def delete_debrid_file(debrid_id):
     except requests.RequestException as e:
         print(f"✗ Failed to delete {debrid_id}: {e}")
         return False
+    
+def perform_reupload(debrid_id, debrid_hash, wanted_paths):
+    debrid_headers = {
+            "Authorization": f"Bearer {settings.DEBRID_API_KEY}"
+        }
+
+    # 1. Delete the old dead torrent from RD
+    requests.delete(f"{settings.DEBRID_API}/torrents/delete/{debrid_id}", headers=debrid_headers)
+    
+    # 2. Re-add via magnet hash
+    magnet = f"magnet:?xt=urn:btih:{debrid_hash}"
+    r = requests.post(f"{settings.DEBRID_API}/torrents/addMagnet", headers=debrid_headers, data={"magnet": magnet})
+    r.raise_for_status()
+    new_id = r.json()["id"]
+
+    # 3. Get torrent info to see available files
+    info = requests.get(f"{settings.DEBRID_API}/torrents/info/{new_id}", headers=debrid_headers).json()
+    available_files = info.get("files", [])
+
+    # 4. Match by filename against debrid_file.videos
+    if not wanted_paths:
+        wanted_paths = [
+            f.get("path") for f in available_files
+            if any(f.get("path", "").lower().endswith(ext) for ext in settings.VIDEO_FORMATS )
+        ]
+
+    selected_ids = [
+        str(f["id"]) for f in available_files
+        if f.get("path") in wanted_paths
+    ]
+
+    # 5. Fallback: select all if no matches found
+    if not selected_ids:
+        select_value = "all"
+    else:
+        select_value = ",".join(selected_ids)
+
+    r = requests.post(
+        f"{settings.DEBRID_API}/torrents/selectFiles/{new_id}",
+        headers=debrid_headers,
+        data={"files": select_value}
+    )
+
+    return new_id, str(r.status_code)
+

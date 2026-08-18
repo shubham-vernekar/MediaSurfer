@@ -21,6 +21,7 @@ urlpatterns = [
     path('debrid-files/open', views.OpenPlayerDebridView.as_view(), name='debrid-open-player'),
     path('debrid-files/import', views.DebridFilesImportAPIView.as_view(), name='debrid-import'),
     path('debrid-files/re-upload', views.DebridFilesReUploadAPIView.as_view(), name='debrid-re-upload'),
+    path('debrid-files/imported/re-upload', views.DebridFilesImportedReUploadAPIView.as_view(), name='debrid-imported-re-upload'),
     path('debrid-files/<str:pk>/update', views.DebridFilesUpdateAPIView.as_view(), name='debrid-update'),
     path('debrid-files', views.DebridFilesCreateAPIView.as_view(), name='debrid-files-add'),
     path('debrid-files/delete', views.DebridFilesDeleteAPIView.as_view(), name='debrid-files-delete'),

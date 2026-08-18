@@ -164,6 +164,19 @@ function DebridPlayerPage() {
   const handleDeleteVideo = (id) => {
     SetVideoData(prev => prev.filter(v => v.id !== id));
   };
+
+  const handleImportedReupload = (debrid_id, debrid_hash) => {
+    axios({
+        method: "post",
+        url: "/api/debrid-files/imported/re-upload",
+        data: {
+          debrid_id: debrid_id,
+          debrid_hash: debrid_hash
+        },
+      }).then((response) => {
+        window.location.href = "/debrid/manager"
+    });
+  };
   
 
   const HandleFavorite = (id, url, title, is_favourite) => {
@@ -409,13 +422,16 @@ function DebridPlayerPage() {
                 <div className="debrid-error-details">
                   <div className="debrid-error-message">{debridError.error}</div>
                   {debridError.title && <div className="debrid-error-parent">{debridError.title}</div>}
-                  {debridError.parent && <div className="debrid-error-parent">{debridError.parent}</div>}
+                  {debridError.parent && debridError.parent.title && <div className="debrid-error-parent">{debridError.parent.title}</div>}
                   {debridError.status && <div className="debrid-error-status">{debridError.status}</div>}
                   {debridError.debrid_link && (
                     <a className="debrid-error-link" href={debridError.debrid_link} target="_blank" rel="noreferrer">
                       {debridError.debrid_link}
                     </a>
                   )}
+                  {debridError.parent && debridError.parent.hash && (
+                    <div className="debrid-error-reupload" onClick={() => handleImportedReupload(debridError.parent.debrid_id, debridError.parent.hash)}>Re Upload Parent</div>)
+                  }
                 </div>
               )}
             </div>

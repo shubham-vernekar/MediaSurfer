@@ -12,7 +12,8 @@ db.sqlite3*
 backend/management/commands
 frontend/static/frontend
 */portmap.json
-short_videos.pkl
+*.pkl
+cache_report*
 
 node_modules
 *main.js*

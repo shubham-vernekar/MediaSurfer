@@ -2,7 +2,7 @@ from typing import Any
 from .models import Category, Navbar, Series, UserLevelData , DebridFiles
 from .serializer import CategorySerializer, NavbarSerializer, SeriesSerializer , DebridFilesSerializer
 from .utils import get_pending_videos, apply_regex, convert_seconds, is_valid_video_url, delete_debrid_file
-from .utils import get_debrid_info , generate_poster, unrestrict_link
+from .utils import get_debrid_info , generate_poster, unrestrict_link, perform_reupload
 from django.utils import timezone
 from rest_framework import generics
 from django.core.exceptions import FieldError
@@ -622,7 +622,7 @@ class GetDebridDetails(generics.GenericAPIView):
 
             debrid_url = gator_data.get("download_link")
             subtitle_url = gator_data.get("subs")
-            debrid_url, title , extention = self.is_debrid_link(debrid_url)
+            debrid_url, title , extention, error = self.is_debrid_link(debrid_url)
             title = gator_data.get("title")
         else:
             debrid_url, title, extention, error = self.is_debrid_link(debrid_url)
@@ -721,7 +721,8 @@ class ListRealDebrid(generics.GenericAPIView):
             }
             results = requests.get(url, headers=headers, params=params)
             if results.status_code != 200:
-                return Response({"status": "done"})
+                break
+                # return Response({"status": "done"})
 
             batch = results.json()
             if not batch:
@@ -751,6 +752,7 @@ class ListRealDebrid(generics.GenericAPIView):
 
             rd_page += 1
 
+        # print (all_filtered, "all_filtered")
         # Slice the correct page from filtered results
         start = (page_no - 1) * limit
         end = start + limit
@@ -975,53 +977,37 @@ class DownloadSubtitlesView(generics.GenericAPIView):
 
         return JsonResponse(results, safe=False)
 
-class DebridFilesReUploadAPIView(generics.GenericAPIView):
 
-    debrid_headers = {
-            "Authorization": f"Bearer {settings.DEBRID_API_KEY}"
-        }
+class DebridFilesImportedReUploadAPIView(generics.GenericAPIView):
+    def post(self, request):
+        debrid_id = request.data.get("debrid_id")
+        debrid_hash = request.data.get("debrid_hash")
 
-    def perform_reupload(self, debrid_id, debrid_hash, wanted_paths):
+        try:
+            debrid_file = DebridFiles.all_objects.get(hash = debrid_hash)
+            wanted_paths = set(v.debrid_filepath for v in debrid_file.videos.all())
+        except DebridFiles.DoesNotExist:
+            wanted_paths = []
 
-        # 1. Delete the old dead torrent from RD
-        requests.delete(f"{settings.DEBRID_API}/torrents/delete/{debrid_id}", headers=self.debrid_headers)
-        
-        # 2. Re-add via magnet hash
-        magnet = f"magnet:?xt=urn:btih:{debrid_hash}"
-        r = requests.post(f"{settings.DEBRID_API}/torrents/addMagnet", headers=self.debrid_headers, data={"magnet": magnet})
-        r.raise_for_status()
-        new_id = r.json()["id"]
+        if debrid_file:
+            new_id, response = perform_reupload(debrid_id, debrid_hash, wanted_paths)
+            debrid_file.debrid_id = new_id
+            debrid_file.expired = True
+            debrid_file.save()
+            debrid_file.videos.all().update(expired=True)
 
-        # 3. Get torrent info to see available files
-        info = requests.get(f"{settings.DEBRID_API}/torrents/info/{new_id}", headers=self.debrid_headers).json()
-        available_files = info.get("files", [])
-
-        # 4. Match by filename against debrid_file.videos
-        if not wanted_paths:
-            wanted_paths = [
-                f.get("path") for f in available_files
-                if any(f.get("path", "").lower().endswith(ext) for ext in settings.VIDEO_FORMATS )
-            ]
-
-        selected_ids = [
-            str(f["id"]) for f in available_files
-            if f.get("path") in wanted_paths
-        ]
-
-        # 5. Fallback: select all if no matches found
-        if not selected_ids:
-            select_value = "all"
+            results = {
+                "success": response == "204"
+            }
         else:
-            select_value = ",".join(selected_ids)
+            results = {
+                "failed": "No debrid file found"
+            } 
 
-        r = requests.post(
-            f"{settings.DEBRID_API}/torrents/selectFiles/{new_id}",
-            headers=self.debrid_headers,
-            data={"files": select_value}
-        )
+        return JsonResponse(results)
 
-        return str(r.status_code)
-    
+
+class DebridFilesReUploadAPIView(generics.GenericAPIView):
 
     def post(self, request):
         debrid_id = request.data.get("debrid_id")
@@ -1034,7 +1020,7 @@ class DebridFilesReUploadAPIView(generics.GenericAPIView):
         except DebridFiles.DoesNotExist:
             wanted_paths = []
 
-        response = self.perform_reupload(debrid_id, debrid_hash, wanted_paths)
+        new_id, response = perform_reupload(debrid_id, debrid_hash, wanted_paths)
 
         results = {
             "success": response == "204"

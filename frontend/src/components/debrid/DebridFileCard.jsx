@@ -32,7 +32,6 @@ const DebridFileCard = (props) => {
         });
     };
 
-
     const handleCheckbox = (e) => {
         const isChecked = e.target.checked;
         setChecked(isChecked);
@@ -46,7 +45,6 @@ const DebridFileCard = (props) => {
             setChecked(false);
         }
     }, [props.clearSelectionTick]);
-
 
     const handleImport = (debrid_id) => {
         // setImporting(true)
@@ -63,6 +61,19 @@ const DebridFileCard = (props) => {
             // props.onImportComplete(debrid_id);
 
         });
+  };
+
+  const handleImportedReupload = (debrid_id, debrid_hash) => {
+    axios({
+        method: "post",
+        url: "/api/debrid-files/imported/re-upload",
+        data: {
+          debrid_id: debrid_id,
+          debrid_hash: debrid_hash
+        },
+      }).then((response) => {
+        props.onDelete(debrid_id);
+    });
   };
 
   const handleDelete = (debrid_id) => {
@@ -187,7 +198,15 @@ const DebridFileCard = (props) => {
                     <path d="M6 7V18C6 19.1046 6.89543 20 8 20H16C17.1046 20 18 19.1046 18 18V7M6 7H5M6 7H8M18 7H19M18 7H16M10 11V16M14 11V16M8 7V5C8 3.89543 8.89543 3 10 3H14C15.1046 3 16 3.89543 16 5V7M8 7H16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
                 </svg> 
             </div>
-            <div className='video-advert-button' onClick={() => {HandleFavorite(props, !favorite)}}> 
+            
+            <div className='advert-views-box debrid-file-btn' onClick={() => handleImportedReupload(props.debrid_id, props.hash)}> 
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                    <path d="M2 5C2 4.05719 2 3.58579 2.29289 3.29289C2.58579 3 3.05719 3 4 3H20C20.9428 3 21.4142 3 21.7071 3.29289C22 3.58579 22 4.05719 22 5C22 5.94281 22 6.41421 21.7071 6.70711C21.4142 7 20.9428 7 20 7H4C3.05719 7 2.58579 7 2.29289 6.70711C2 6.41421 2 5.94281 2 5Z" fill="currentColor"/>
+                    <path d="M20.0689 8.49993C20.2101 8.49999 20.3551 8.50005 20.5 8.49805V12.9999C20.5 16.7711 20.5 18.6568 19.3284 19.8283C18.183 20.9737 16.3552 20.9993 12.75 20.9999L12.75 13.9543L14.4425 15.8349C14.7196 16.1428 15.1938 16.1678 15.5017 15.8907C15.8096 15.6136 15.8346 15.1394 15.5575 14.8315L12.5575 11.4982C12.4152 11.3401 12.2126 11.2499 12 11.2499C11.7874 11.2499 11.5848 11.3401 11.4425 11.4982L8.44254 14.8315C8.16544 15.1394 8.1904 15.6136 8.49828 15.8907C8.80617 16.1678 9.28038 16.1428 9.55748 15.8349L11.25 13.9543L11.25 20.9999C7.64485 20.9993 5.81697 20.9737 4.67157 19.8283C3.5 18.6568 3.5 16.7711 3.5 12.9999V8.49805C3.64488 8.50005 3.78999 8.49999 3.93114 8.49993H20.0689Z" fill="currentColor"/>
+                </svg>
+            </div>
+
+            <div className='debrid-file-btn video-advert-button' onClick={() => {HandleFavorite(props, !favorite)}}> 
                 {favorite && (<svg width="14" height="14" fill="currentColor" className='video-advert-button-text-svg' viewBox="0 0 16 16">
                 <path d="M8.931.586 7 3l1.5 4-2 3L8 15C22.534 5.396 13.757-2.21 8.931.586ZM7.358.77 5.5 3 7 7l-1.5 3 1.815 4.537C-6.533 4.96 2.685-2.467 7.358.77Z"/>
                 </svg>)}
