@@ -491,16 +491,21 @@ class Video(models.Model):
 
         return special_tag
 
-    def get_jt_trailer_url(self):
+    def get_jt_data(self):
         try:
             user_data_object = UserLevelData.objects.latest('update_timestamp')
         except UserLevelData.DoesNotExist:
             return ""
 
-        if user_data_object.uf_jt_link and self.movie_id:
-            return user_data_object.uf_jt_link + self.movie_id
+        if self.movie_id and user_data_object.external_websites:
+            return {
+                "j_trailer": user_data_object.external_websites.get("j_trailer", "").replace("{key}", self.movie_id),
+                "j_vid": user_data_object.external_websites.get("j_vid", "").replace("{key}", self.movie_id),
+                "j_sub": user_data_object.external_websites.get("j_sub", "").replace("{key}", self.movie_id),
+            }
+             
         else:
-            return ""
+            return {}
 
 
 class DebridVideoQuerySet(models.QuerySet):

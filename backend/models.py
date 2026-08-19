@@ -82,8 +82,10 @@ class UserLevelData(models.Model):
     volume_level = models.FloatField(blank=True, null=True)
     websrc_dir = models.CharField(max_length=1024, blank=True, null=True)
     scanning = models.BooleanField(default=False)
-    uf_jt_link = models.CharField(max_length=1024, blank=True, null=True)
     click_to_skip = models.BooleanField(default=False)
+    external_websites = models.JSONField(default=dict, blank=True)
+    thumbnails_dir = models.CharField(max_length=1024, blank=True, null=True)
+    tag_dirs = models.JSONField(default=dict, blank=True)
 
     def __str__(self):
         return self.update_timestamp.strftime("%m/%d/%Y, %H:%M:%S")

@@ -284,6 +284,25 @@ function DebridPlayerPage() {
       }
     }, [videoTitle]);
 
+  const downloadSubs = (movie_id) => {
+    SetLoading(true)
+    axios({
+        method: "post",
+        url: "/api/dl-subs",
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+          'X-CSRFToken': getCookie('csrftoken')
+        },
+        data: {
+          "movie_id": movie_id
+        },
+      }).then((response) => {
+        SetLoading(false)
+        console.log(response.data);
+      });
+  };
+
   return (
       <div>
         <DragDropOverlay visible={isDragging} />
@@ -381,14 +400,6 @@ function DebridPlayerPage() {
                       <img src="/static/images/vlc.png"  width="25px" height="25px" ></img>
                       <span className='video-player-button-text'>Open VLC Player</span>
                     </div>
-                    {/* <div className='video-advert-button' onClick={() => {HandleFavorite(videoData.vidid, videoData.url, videoData.title, !favorite)}}> 
-                      {favorite && (<svg width="14" height="14" fill="currentColor" className='video-advert-button-text-svg' viewBox="0 0 16 16">
-                      <path d="M8.931.586 7 3l1.5 4-2 3L8 15C22.534 5.396 13.757-2.21 8.931.586ZM7.358.77 5.5 3 7 7l-1.5 3 1.815 4.537C-6.533 4.96 2.685-2.467 7.358.77Z"/>
-                      </svg>)}
-                      {!favorite && (<svg width="14" height="14" fill="currentColor" className='video-advert-button-text-svg' viewBox="0 0 16 16">
-                      <path d="m8 2.748-.717-.737C5.6.281 2.514.878 1.4 3.053c-.523 1.023-.641 2.5.314 4.385.92 1.815 2.834 3.989 6.286 6.357 3.452-2.368 5.365-4.542 6.286-6.357.955-1.886.838-3.362.314-4.385C13.486.878 10.4.28 8.717 2.01L8 2.748zM8 15C-7.333 4.868 3.279-3.04 7.824 1.143c.06.055.119.112.176.171a3.12 3.12 0 0 1 .176-.17C12.72-3.042 23.333 4.867 8 15z"/>
-                      </svg>)}
-                    </div> */}
                     {!favorite && videoID && (<div className='video-player-button' onClick={() => {HandleFavorite(videoData.id, videoData.url, videoData.title, !favorite)}}>
                       <img src="/static/images/like-add.svg" width="25px" height="25px" alt="" />
                       <span className='video-player-button-text'>Add to favourites</span>
@@ -407,7 +418,23 @@ function DebridPlayerPage() {
                     {favorite && callbackID && callbackData && (<div className='video-player-button' onClick={() => {HandleFavorite(callbackData.id, callbackData.url, callbackData.title, !favorite)}}>
                       <img src="/static/images/like-remove.svg" width="25px" height="25px" alt="" />
                       <span className='video-player-button-text'>Remove from favourites</span>
-                    </div>)}  
+                    </div>)}
+
+                    {videoData.jt_data && videoData.jt_data.j_trailer && (<div className='video-player-button' onClick={() => window.open(videoData.jt_data.j_trailer)}>  
+                      <img src="/static/images/binocular.svg"  width="25px" height="25px" ></img>
+                      <span className='video-player-button-text'>Open Trailer</span>
+                    </div>)}
+
+                    {videoData.jt_data && videoData.jt_data.j_sub && (<div className='video-player-button' onClick={() => window.open(videoData.jt_data.j_sub)}>  
+                      <img src="/static/images/subtitle.svg"  width="25px" height="25px" ></img>
+                      <span className='video-player-button-text'>Find Subs</span>
+                    </div>)}
+
+                    {videoData.movie_id && (<div className='video-player-button' onClick={() => {downloadSubs(videoData.movie_id)}}>  
+                      <img src="/static/images/dl-subtitle.png"  width="25px" height="25px" ></img>
+                      <span className='video-player-button-text'>Download Subs</span>
+                    </div>)}
+                  
                     <DebridAddURLBox/>
                 </div>
 

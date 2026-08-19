@@ -364,6 +364,26 @@ function VideoPlayerPage() {
     });
   };
 
+  const downloadSubs = (movie_id) => {
+    SetLoading(true)
+    axios({
+        method: "post",
+        url: "/api/dl-subs",
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+          'X-CSRFToken': getCookie('csrftoken')
+        },
+        data: {
+          "movie_id": movie_id
+        },
+      }).then((response) => {
+        SetLoading(false)
+        console.log(response.data);
+      });
+  };
+
+
   const openGator = (movie_id, subtitle_url, vidid) => {
     SetLoading(true)
     axios({
@@ -505,9 +525,17 @@ function VideoPlayerPage() {
                   <span className='video-player-button-text'>Not Verfied</span>
                 )}
               </div>
-              {videoData.jt_trailer_url && (<div className='video-player-button' onClick={() => window.open(videoData.jt_trailer_url)}>  
+              {videoData.jt_data && videoData.jt_data.j_trailer && (<div className='video-player-button' onClick={() => window.open(videoData.jt_data.j_trailer)}>  
                 <img src="/static/images/binocular.svg"  width="30px" height="30px" ></img>
                 <span className='video-player-button-text'>Open Trailer</span>
+              </div>)}
+              {videoData.jt_data && videoData.jt_data.j_sub && (<div className='video-player-button' onClick={() => window.open(videoData.jt_data.j_sub)}>  
+                <img src="/static/images/subtitle.svg"  width="30px" height="30px" ></img>
+                <span className='video-player-button-text'>Find Subs</span>
+              </div>)}
+              {videoData.movie_id && (<div className='video-player-button' onClick={() => {downloadSubs(videoData.movie_id)}}>  
+                <img src="/static/images/dl-subtitle.png"  width="30px" height="30px" ></img>
+                <span className='video-player-button-text'>Download Subs</span>
               </div>)}
               {videoData.movie_id && (<div className='video-player-button' onClick={() => {openGator(videoData.movie_id, videoData.subtitle_url, videoData.id)}}>  
                 <img src="/static/images/television.png"  width="30px" height="30px" ></img>

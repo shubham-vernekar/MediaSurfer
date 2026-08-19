@@ -374,16 +374,24 @@ class GetScanLogs(generics.GenericAPIView):
 class GetWebScrData(generics.GenericAPIView):
 
     def __init__(self):
-        self.labels_data = json.loads(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "management/commands/labels.json"), 'r').read().lower())
-        self.external_sites = self.labels_data.get("external_sites")
 
-        all_thumbs_files = self.get_all_files(self.labels_data.get("tag_folders_thumb"), ["jpg", "jpeg", "png"])
+        try:
+            user_data_object = UserLevelData.objects.latest('update_timestamp')
+            self.external_sites = user_data_object.external_websites
+            all_thumbs_files = self.get_all_files(user_data_object.thumbnails_dir, ["jpg", "jpeg", "png"])
+            tag_folders = user_data_object.tag_dirs
+        except UserLevelData.DoesNotExist:
+            self.external_sites = {}
+            all_thumbs_files = []
+            tag_folders = {}
+
+        
         self.done_bucket = defaultdict(list)
         for i in all_thumbs_files:
             if "\\done\\" in i.lower():
                 self.done_bucket["done"].append(i)
 
-        for tag_folder in self.labels_data.get("tag_folders"):
+        for tag_folder in tag_folders:
             self.done_bucket["downloaded"] += self.get_all_files(tag_folder, ["mp4", "ts"]) 
 
     def get_all_files(self, root, extention):
@@ -496,16 +504,22 @@ class GetWebScrData(generics.GenericAPIView):
 class GetWebScrDataList(generics.GenericAPIView):
 
     def __init__(self):
-        self.labels_data = json.loads(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "management/commands/labels.json"), 'r').read().lower())
-        self.external_sites = self.labels_data.get("external_sites")
-
-        all_thumbs_files = self.get_all_files(self.labels_data.get("tag_folders_thumb"), ["jpg", "jpeg", "png"])
+        try:
+            user_data_object = UserLevelData.objects.latest('update_timestamp')
+            self.external_sites = user_data_object.external_websites
+            all_thumbs_files = self.get_all_files(user_data_object.thumbnails_dir, ["jpg", "jpeg", "png"])
+            tag_folders = user_data_object.tag_dirs
+        except UserLevelData.DoesNotExist:
+            self.external_sites = {}
+            all_thumbs_files = []
+            tag_folders = {}
+            
         self.done_bucket = defaultdict(list)
         for i in all_thumbs_files:
             if "\\done\\" in i.lower():
                 self.done_bucket["done"].append(i)
 
-        for tag_folder in self.labels_data.get("tag_folders"):
+        for tag_folder in tag_folders:
             self.done_bucket["downloaded"] += self.get_all_files(tag_folder, ["mp4", "ts"]) 
 
     def check_match(self, match, search_term):
@@ -647,6 +661,19 @@ class GetDebridDetails(generics.GenericAPIView):
                 data['subtitle_url'] = subtitle_url
             qs = DebridVideo.objects.order_by('?')[:25]
             data["related_videos"] = DebridVideoSerializer(qs, many=True).data
+
+            j_id = self.get_movie_id(title)
+            if j_id:
+                try:
+                    user_data_object = UserLevelData.objects.latest('update_timestamp')
+                    data["movie_id"] = j_id
+                    data["jt_data"] = {
+                        "j_trailer": user_data_object.external_websites.get("j_trailer", "").replace("{key}", j_id),
+                        "j_vid": user_data_object.external_websites.get("j_vid", "").replace("{key}", j_id),
+                        "j_sub": user_data_object.external_websites.get("j_sub", "").replace("{key}", j_id),
+                    }
+                except UserLevelData.DoesNotExist:
+                    pass
             
             return Response(data)
 

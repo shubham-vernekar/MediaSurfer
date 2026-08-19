@@ -8,7 +8,7 @@ class VideoListSerializer(serializers.ModelSerializer):
     special_tag = serializers.SerializerMethodField(read_only=True)
     subtitle_badge = serializers.SerializerMethodField(read_only=True)
     preview_poster = serializers.SerializerMethodField(read_only=True)
-    jt_trailer_url = serializers.SerializerMethodField(read_only=True)
+    jt_data = serializers.SerializerMethodField(read_only=True)
     duration_seconds = serializers.SerializerMethodField(read_only=True)
 
     class Meta:
@@ -35,7 +35,7 @@ class VideoListSerializer(serializers.ModelSerializer):
             'last_viewed',
             'badge',
             'special_tag',
-            'jt_trailer_url',
+            'jt_data',
             'duration_seconds', 
         ]
 
@@ -60,8 +60,8 @@ class VideoListSerializer(serializers.ModelSerializer):
     def get_preview_poster(self, obj):
         return obj.get_preview_poster()
     
-    def get_jt_trailer_url(self, obj):
-        return obj.get_jt_trailer_url()
+    def get_jt_data(self, obj):
+        return obj.get_jt_data()
     
     def get_duration_seconds(self, obj):
         return obj.duration.seconds
@@ -74,7 +74,7 @@ class VideoSerializer(serializers.ModelSerializer):
     badge = serializers.SerializerMethodField(read_only=True)
     special_tag = serializers.SerializerMethodField(read_only=True)
     subtitle_badge = serializers.SerializerMethodField(read_only=True)
-    jt_trailer_url = serializers.SerializerMethodField(read_only=True)
+    jt_data = serializers.SerializerMethodField(read_only=True)
     duration = serializers.SerializerMethodField(read_only=True)
 
     class Meta:
@@ -106,7 +106,7 @@ class VideoSerializer(serializers.ModelSerializer):
             'badge',
             'special_tag',
             'verfied',
-            'jt_trailer_url',
+            'jt_data',
             'movie_id',
         ]
 
@@ -134,8 +134,8 @@ class VideoSerializer(serializers.ModelSerializer):
     def get_subtitle_badge(self, obj):
         return obj.get_subtitle_badge()
     
-    def get_jt_trailer_url(self, obj):
-        return obj.get_jt_trailer_url()
+    def get_jt_data(self, obj):
+        return obj.get_jt_data()
     
     def get_duration(self, obj):
         return obj.duration.seconds

@@ -99,7 +99,7 @@ function BannerSlide(props) {
               watchTime={data["watch_time"]}
               series={data["series"]}
               duration_seconds={data["duration_seconds"]}
-              jtTrailerUrl={data["jt_trailer_url"]}
+              jtTrailerUrl={data["jt_data"]["j_trailer"]}
             />
           ))}
         </div>
