@@ -8,6 +8,8 @@ import "../../../static/css/pages/VideoPlayerPage.css";
 import StarCard from "../star/StarCard";
 import VideoAdvertSlide from "../video/VideoAdvertSlide";
 import VideoAdvertBox from "../video/VideoAdvertBox";
+import useLocalFileDrop from "../file_drop/useLocalFileDrop";
+import DragDropOverlay from "../file_drop/DragDropOverlay";
 import { getDurationText, getCreatedDate, secondsToHHMMSS, getSize, OpenLocalPlayer, OpenFolder, getCookie } from '../utils'
 
 function VideoPlayerPage() {
@@ -36,6 +38,30 @@ function VideoPlayerPage() {
 
   const VideoDetailsRef = useRef(null);
   const navigate = useNavigate();
+
+  const { isDragging, localVideoURL, isLocalFile, localSubtitleText } = useLocalFileDrop((file, meta) => {
+    SetVideoData((prev) => ({
+      ...prev,
+      ...meta,
+      poster: undefined,
+      badge: null,
+    }));
+    SetVideoTitle(file.name);
+    SetVideoSupported(SUPPORTED_VIDEO_EXTENSIONS.includes(meta.extention));
+    SetVideoFound(true);
+    SetLoading(false);
+    SetWatchTime(0);
+    SetViews(0);
+    SetSubtitleURL("");
+  });
+  
+  useEffect(() => {
+    return () => {
+      if (localVideoURL) {
+        URL.revokeObjectURL(localVideoURL);
+      }
+    };
+  }, [localVideoURL]);
   
   useEffect(() => {
     window.history.pushState(null, "", window.location.href);
@@ -374,21 +400,24 @@ function VideoPlayerPage() {
 
   return (
     <div className="video-player-container">
-      {videoFound && (<div>
-        <div className="video-player-box">
-          <ResponsivePlayer
-            url={videoData.video_url}
-            title={videoData.title}
-            subtitle={videoData.subtitle_url}
-            poster={videoData.poster}
-            sprite={videoData.scrubber_sprite}
-            sprite_pos_file={videoData.scrubber_vtt}
-            progress={videoData.progress}
-            watchTime={videoData.watch_time}
-            updateProgressCallback={updateProgress}
-            initialVolume={volume}
-            clickToSkip={clickToSkip}
-          />
+      <DragDropOverlay visible={isDragging} />
+        {videoFound && (<div>
+          <div className="video-player-box">
+            <ResponsivePlayer
+              url={isLocalFile ? localVideoURL : videoData.video_url}
+              title={videoData.title}
+              subtitle={isLocalFile ? "" : videoData.subtitle_url}
+              localSubtitleText={localSubtitleText}
+              isLocalFile={isLocalFile}
+              poster={isLocalFile ? undefined : videoData.poster}
+              sprite={isLocalFile ? undefined : videoData.scrubber_sprite}
+              sprite_pos_file={isLocalFile ? undefined : videoData.scrubber_vtt}
+              progress={isLocalFile ? 0 : videoData.progress}
+              watchTime={isLocalFile ? 0 : videoData.watch_time}
+              updateProgressCallback={updateProgress}
+              initialVolume={volume}
+              clickToSkip={clickToSkip}
+            />
           <div className="video-player-details" >
             <div className="video-player-title" ><h1 ref={VideoDetailsRef}>{videoData.title}</h1></div>
             <div className="video-player-details-pane">
