@@ -13,7 +13,7 @@ export default function useLocalFileDrop(onVideoMetadata) {
     const extension = file.name.split(".").pop().toLowerCase();
 
     if (SUPPORTED_SUBTITLE_EXTENSIONS.includes(extension)) {
-      console.log("Subtitle file dropped:", file.name);
+      // console.log("Subtitle file dropped:", file.name);
       const reader = new FileReader();
       reader.onload = (e) => {
         SetLocalSubtitleText(e.target.result);
@@ -22,7 +22,7 @@ export default function useLocalFileDrop(onVideoMetadata) {
       return; 
     }
 
-    console.log("Video file dropped:", file.name);
+    // console.log("Video file dropped:", file.name);
     if (localVideoURLRef.current) {
       URL.revokeObjectURL(localVideoURLRef.current);
     }

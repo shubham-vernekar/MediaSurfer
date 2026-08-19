@@ -43,16 +43,15 @@ function VideoPlayerPage() {
     SetVideoData((prev) => ({
       ...prev,
       ...meta,
+      title: file.name,
       poster: undefined,
       badge: null,
+      subtitle_badge: null,
+      subtitle_url: "",
     }));
-    SetVideoTitle(file.name);
-    SetVideoSupported(SUPPORTED_VIDEO_EXTENSIONS.includes(meta.extention));
     SetVideoFound(true);
     SetLoading(false);
     SetWatchTime(0);
-    SetViews(0);
-    SetSubtitleURL("");
   });
   
   useEffect(() => {
