@@ -350,7 +350,10 @@ function ResponsivePlayer(props) {
       );
     }
 
-    const percent = videoRef.current.currentTime / videoRef.current.duration;
+    let percent = videoRef.current.currentTime / videoRef.current.duration;
+    if (!isFinite(percent) || isNaN(percent)) percent = 0;
+    percent = Math.min(Math.max(percent, 0), 1);
+
     timelineContainerRef.current.style.setProperty(
       "--progress-position",
       percent
@@ -370,7 +373,37 @@ function ResponsivePlayer(props) {
     }
   };
 
+useEffect(() => {
+  if (!props.localSubtitleText) return;
+
+  const subtitle_data = parse_subs(props.localSubtitleText);
+  if (videoRef.current) {
+    videoRef.current.subtitle_data = subtitle_data;
+  }
+  SetShowCaptions(true);
+}, [props.localSubtitleText]);
+
+useEffect(() => {
+  if (videoRef.current) {
+    videoRef.current.pause();
+    videoRef.current.currentTime = 0;
+    videoRef.current.subtitle_data = null;
+  }
+  if (timelineContainerRef.current) {
+    timelineContainerRef.current.style.setProperty("--progress-position", 0);
+    timelineContainerRef.current.style.setProperty("--buffered-position", 0);
+  }
+  if (currentTimeRef.current) {
+    currentTimeRef.current.textContent = "0:00";
+  }
+  if (captionsRef.current) {
+    captionsRef.current.textContent = "";
+  }
+  pauseVideoState();
+}, [props.url]);
+
 const handleProgress = () => {
+  if (props.isLocalFile) return;
   const video = videoRef.current;
   if (video.buffered.length > 0) {
     const bufferedEnd = video.buffered.end(video.buffered.length - 1);
@@ -378,7 +411,6 @@ const handleProgress = () => {
     timelineContainerRef.current.style.setProperty('--buffered-position', bufferedPercent);
   }
 };
-
 
   const loadedData = () => {
     videoRef.current.volume = props.initialVolume;
@@ -391,17 +423,19 @@ const handleProgress = () => {
 
     let subtitle_file = videoRef.current.getAttribute("sub");
 
-    axios.get("/api/get-subs", {
-      params: { url: subtitle_file },
-      responseType: "text"
-    })
-    .then((response) => {
-      let subtitle_data = parse_subs(response.data);
-      videoRef.current.subtitle_data = subtitle_data;
-    })
-    .catch((error) => {
-      console.error(error);
-    });
+    if (subtitle_file) {
+      axios.get("/api/get-subs", {
+        params: { url: subtitle_file },
+        responseType: "text"
+      })
+      .then((response) => {
+        let subtitle_data = parse_subs(response.data);
+        videoRef.current.subtitle_data = subtitle_data;
+      })
+      .catch((error) => {
+        console.error(error);
+      });
+    }
 
     let sprite_file = videoRef.current.getAttribute("sprite_pos_file");
     fetch(sprite_file)

@@ -1,0 +1,30 @@
+.drag-drop-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none; /* let the drop event still reach window listeners */
+  animation: drag-drop-fade-in 0.15s ease-out;
+}
+
+.drag-drop-overlay-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 40px 60px;
+  border: 2px dashed #ff0000;
+  border-radius: 12px;
+  background: rgba(20, 20, 20, 0.9);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+@keyframes drag-drop-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

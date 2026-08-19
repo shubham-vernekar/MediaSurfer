@@ -1,6 +1,8 @@
 import ResponsivePlayer from "../video_player/ResponsivePlayer";
 import Spinner from "../utils/Spinner";
 import DebridCard from "../debrid/DebridCard";
+import useFileDrop from "../file_drop/useFileDrop"
+import DragDropOverlay from "../file_drop/DragDropOverlay"
 import DebridAddURLBox from "../debrid/DebridAddURLBox"; 
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { React, useEffect, useState, useRef } from "react";
@@ -40,6 +42,71 @@ function DebridPlayerPage() {
   const navigate = useNavigate();
 
   const VideoDetailsRef = useRef(null);
+
+  const SUPPORTED_SUBTITLE_EXTENSIONS = ["srt", "vtt", "ass", "ssa", "sub"];
+
+  const [localVideoURL, SetLocalVideoURL] = useState(null);
+  const [isLocalFile, SetIsLocalFile] = useState(false);
+  const [localSubtitleText, SetLocalSubtitleText] = useState(null);
+
+  const isDragging = useFileDrop((file) => {
+      const extension = file.name.split(".").pop().toLowerCase();
+
+      if (SUPPORTED_SUBTITLE_EXTENSIONS.includes(extension)) {
+        // console.log("Subtitle file dropped:", file.name);
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          SetLocalSubtitleText(e.target.result);
+        };
+        reader.readAsText(file);
+        return;
+      }
+
+      // console.log("Video file dropped:", file.name);
+      if (localVideoURL) {
+        URL.revokeObjectURL(localVideoURL);
+      }
+      const objectUrl = URL.createObjectURL(file);
+
+      SetSubtitleURL("");
+      SetLocalSubtitleText(null);
+
+      // probe the file for duration/resolution without actually playing it
+      const probeVideo = document.createElement("video");
+      probeVideo.preload = "metadata";
+      probeVideo.onloadedmetadata = () => {
+        SetVideoData((prev) => ({
+          ...prev,
+          duration: probeVideo.duration,
+          height: probeVideo.videoHeight,
+          width: probeVideo.videoWidth,
+          size: Math.round((file.size / 1048576) * 1000) / 1000,
+          extention: extension,
+          poster: undefined,
+          badge: null,
+        }));
+      };
+      probeVideo.src = objectUrl;
+
+      SetLocalVideoURL(objectUrl);
+      SetVideoTitle(file.name);
+      SetVideoSupported(SUPPORTED_VIDEO_EXTENSIONS.includes(extension));
+      SetIsLocalFile(true);
+      SetVideoFound(true);
+      SetLoading(false);
+      SetWatchTime(0);
+      SetViews(0);
+      document.title = file.name;
+    });
+
+    useEffect(() => {
+    return () => {
+      if (localVideoURL) {
+        URL.revokeObjectURL(localVideoURL);
+      }
+    };
+  }, [localVideoURL]);
+
 
   useEffect(() => {
     window.history.pushState(null, "", window.location.href);
@@ -259,18 +326,21 @@ function DebridPlayerPage() {
 
   return (
       <div>
+        <DragDropOverlay visible={isDragging} />
         {videoFound && (
           <div className="video-player-container">
             <div className="video-player-box">
               { videoSupported
                 ? (
                   <ResponsivePlayer
-                    url={videoData.url}
+                    url={isLocalFile ? localVideoURL : videoData.url}
                     title={videoTitle}
                     subtitle={subtitleURL}
-                    poster={videoData.poster}
-                    progress={progress}
-                    watchTime={watchTime}
+                    isLocalFile={isLocalFile}
+                    localSubtitleText={localSubtitleText}
+                    poster={isLocalFile ? undefined : videoData.poster}
+                    progress={isLocalFile ? 0 : progress}
+                    watchTime={isLocalFile ? 0 : watchTime}
                     updateProgressCallback={updateProgress}
                     initialVolume={volume}
                     clickToSkip={clickToSkip}
