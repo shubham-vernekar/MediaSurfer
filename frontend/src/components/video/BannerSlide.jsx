@@ -98,8 +98,10 @@ function BannerSlide(props) {
               subtitle_badge={data["subtitle_badge"]}
               watchTime={data["watch_time"]}
               series={data["series"]}
+              subtitleURL={data["subtitle_url"]}
               duration_seconds={data["duration_seconds"]}
               jtTrailerUrl={data["jt_data"]["j_trailer"]}
+              movieID={data["jt_data"]["j_movie_id"]}
             />
           ))}
         </div>

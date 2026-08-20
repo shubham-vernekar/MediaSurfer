@@ -53,7 +53,9 @@ function VideoAdvertBox(props) {
             watchTime={data["watch_time"]}
             subtitleBadge={data["subtitle_badge"]}
             size={data["size"]}
+            subtitleURL={data["subtitle_url"]}
             jtTrailerUrl={data["jt_data"]["j_trailer"]}
+            movieID={data["jt_data"]["j_movie_id"]}
           />
         ))}
       </div>

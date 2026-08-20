@@ -502,6 +502,7 @@ class Video(models.Model):
                 "j_trailer": user_data_object.external_websites.get("j_trailer", "").replace("{key}", self.movie_id),
                 "j_vid": user_data_object.external_websites.get("j_vid", "").replace("{key}", self.movie_id),
                 "j_sub": user_data_object.external_websites.get("j_sub", "").replace("{key}", self.movie_id),
+                "j_movie_id": self.movie_id,
             }
              
         else:

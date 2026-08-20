@@ -346,6 +346,8 @@ function VideoCard(props) {
           handleOnClickDeleteButton={handleOnClickDeleteButton}
           addFavoriteButton={addFavoriteButton}
           jtTrailerUrl={props.jtTrailerUrl}
+          subtitleURL={props.subtitleURL}
+          movieID={props.movieID}
           favorite={favorite}
           title={props.title}
         />

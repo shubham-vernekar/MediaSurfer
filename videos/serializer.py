@@ -7,6 +7,7 @@ class VideoListSerializer(serializers.ModelSerializer):
     badge = serializers.SerializerMethodField(read_only=True)
     special_tag = serializers.SerializerMethodField(read_only=True)
     subtitle_badge = serializers.SerializerMethodField(read_only=True)
+    subtitle_url = serializers.SerializerMethodField(read_only=True)
     preview_poster = serializers.SerializerMethodField(read_only=True)
     jt_data = serializers.SerializerMethodField(read_only=True)
     duration_seconds = serializers.SerializerMethodField(read_only=True)
@@ -26,6 +27,7 @@ class VideoListSerializer(serializers.ModelSerializer):
             'preview',
             'preview_poster',
             'subtitle_badge',
+            'subtitle_url',
             'width', 
             'height', 
             'tags', 
@@ -65,6 +67,9 @@ class VideoListSerializer(serializers.ModelSerializer):
     
     def get_duration_seconds(self, obj):
         return obj.duration.seconds
+
+    def get_subtitle_url(self, obj):
+        return obj.get_subtitle_url()
 
 class VideoSerializer(serializers.ModelSerializer):
 
