@@ -35,6 +35,11 @@ function VideoPlayerPage() {
   const [clickToSkip, SetClickToSkip] = useState(false);
   const [videoFound, SetVideoFound] = useState(true);
   const [loading, SetLoading] = useState(false);
+  
+  const [showDownloadedSubs, SetShowDownloadedSubs] = useState(false);
+  const [subtitleURL, SetSubtitleURL] = useState("");
+  const [originalSubtitleURL, SetOriginalSubtitleURL] = useState("");
+  const [downloadedSubs, SetDownloadedSubs] = useState([]);
 
   const VideoDetailsRef = useRef(null);
   const navigate = useNavigate();
@@ -88,6 +93,10 @@ function VideoPlayerPage() {
       SetIsVerfied(response.data.verfied)
       SetSpecialTag(response.data.special_tag)
       SetWatchTime(response.data.watch_time)
+      if (response.data.subtitle_url) {
+        SetSubtitleURL(response.data.subtitle_url)
+        SetOriginalSubtitleURL(response.data.subtitle_url)
+      }
       document.title = response.data.title;
       SetVideoFound(true)
     })
@@ -365,6 +374,10 @@ function VideoPlayerPage() {
   };
 
   const downloadSubs = (movie_id) => {
+    if (showDownloadedSubs) {
+      SetShowDownloadedSubs(false)
+      return
+    }
     SetLoading(true)
     axios({
         method: "post",
@@ -379,7 +392,8 @@ function VideoPlayerPage() {
         },
       }).then((response) => {
         SetLoading(false)
-        console.log(response.data);
+        SetDownloadedSubs(response.data);
+        SetShowDownloadedSubs(true)
       });
   };
 
@@ -417,6 +431,14 @@ function VideoPlayerPage() {
       });
   };
 
+  const loadSub = (sub) => {
+    SetSubtitleURL(sub.url);
+  };
+
+  const loadOriginalSub = () => {
+    SetSubtitleURL(originalSubtitleURL);
+  };
+
   return (
     <div className="video-player-container">
       <DragDropOverlay visible={isDragging} />
@@ -425,7 +447,7 @@ function VideoPlayerPage() {
             <ResponsivePlayer
               url={isLocalFile ? localVideoURL : videoData.video_url}
               title={videoData.title}
-              subtitle={isLocalFile ? "" : videoData.subtitle_url}
+              subtitle={isLocalFile ? "" : subtitleURL}
               localSubtitleText={localSubtitleText}
               isLocalFile={isLocalFile}
               poster={isLocalFile ? undefined : videoData.poster}
@@ -542,6 +564,35 @@ function VideoPlayerPage() {
                 <span className='video-player-button-text'>Play Gator</span>
               </div>)}
             </div>
+
+            {showDownloadedSubs && downloadedSubs.length > 0 && (
+              <div className="downloaded-subs-pane">
+                {originalSubtitleURL && (
+                  <button
+                    type="button"
+                    className={`downloaded-subs-load-btn${subtitleURL === originalSubtitleURL ? " active" : ""}`}
+                    onClick={loadOriginalSub}
+                  >
+                    Original
+                  </button>
+                )}
+                {downloadedSubs
+                  .filter((sub) => sub.url !== originalSubtitleURL)
+                  .map((sub, i) => {
+                    const isActive = subtitleURL === sub.url;
+                    return (
+                      <button
+                        type="button"
+                        key={sub.url + i}
+                        className={`downloaded-subs-load-btn${isActive ? " active" : ""}`}
+                        onClick={() => loadSub(sub)}
+                      >
+                        {`${sub.title} - ${sub.size}`}
+                      </button>
+                    );
+                  })}
+              </div>
+            )}
 
 
             <div className="video-player-categories-pane">

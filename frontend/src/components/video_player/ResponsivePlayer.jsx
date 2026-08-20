@@ -28,6 +28,7 @@ function ResponsivePlayer(props) {
   const [pauseVideo, SetPauseVideo] = useState(false);
   const [lastTimeUpdate, SetLastTimeUpdate] = useState(false);
   const [watchTime, SetWatchTime] = useState(0);
+  const isFirstSubtitleRender = useRef(true);
 
   var pendingClick = 0;
   var timeoutID = 0
@@ -382,6 +383,29 @@ useEffect(() => {
   }
   SetShowCaptions(true);
 }, [props.localSubtitleText]);
+
+useEffect(() => {
+  if (isFirstSubtitleRender.current) {
+    isFirstSubtitleRender.current = false;
+    return;
+  }
+  
+  if (!props.subtitle || props.isLocalFile) return;
+  axios.get("/api/get-subs", {
+    params: { url: props.subtitle },
+    responseType: "text"
+  })
+  .then((response) => {
+    const subtitle_data = parse_subs(response.data);
+    if (videoRef.current) {
+      videoRef.current.subtitle_data = subtitle_data;
+    }
+    SetShowCaptions(true);
+  })
+  .catch((error) => {
+    console.error(error);
+  });
+}, [props.subtitle]);
 
 useEffect(() => {
   if (videoRef.current) {

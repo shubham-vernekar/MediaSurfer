@@ -21,6 +21,7 @@ function DebridPlayerPage() {
   const [videoID, SetVideoID] = useState(searchParams.get("id") || "");
   const [inputURL, SetInputURL] = useState(searchParams.get("url") || "");
   const [subtitleURL, SetSubtitleURL] = useState(searchParams.get("subs") || "");
+  const [originalSubtitleURL, SetOriginalSubtitleURL] = useState(searchParams.get("subs") || "");
   const [videoTitle, SetVideoTitle] = useState(searchParams.get("title") || "");
   const [callbackID, SetCallbackID] = useState(searchParams.get("cid") || "");
   
@@ -37,6 +38,7 @@ function DebridPlayerPage() {
   const [relatedVideos, SetRelatedVideos] = useState([]);
   const [callbackData, SetCallbackData] = useState([]);
   const [debridError, SetDebridError] = useState(null);
+  const [downloadedSubs, SetDownloadedSubs] = useState([]);
   
   const [views, SetViews] = useState(0);
   const navigate = useNavigate();
@@ -153,6 +155,7 @@ function DebridPlayerPage() {
 
         if (response.data.subtitle_url) {
           SetSubtitleURL(response.data.subtitle_url)
+          SetOriginalSubtitleURL(response.data.subtitle_url)
         }
 
         SetVideoData(response.data);
@@ -299,8 +302,16 @@ function DebridPlayerPage() {
         },
       }).then((response) => {
         SetLoading(false)
-        console.log(response.data);
+        SetDownloadedSubs(response.data);
       });
+  };
+
+  const loadSub = (sub) => {
+    SetSubtitleURL(sub.url);
+  };
+
+  const loadOriginalSub = () => {
+    SetSubtitleURL(originalSubtitleURL);
   };
 
   return (
@@ -437,6 +448,35 @@ function DebridPlayerPage() {
                   
                     <DebridAddURLBox/>
                 </div>
+
+                {downloadedSubs.length > 0 && (
+                  <div className="downloaded-subs-pane">
+                    {originalSubtitleURL && (
+                      <button
+                        type="button"
+                        className={`downloaded-subs-load-btn${subtitleURL === originalSubtitleURL ? " active" : ""}`}
+                        onClick={loadOriginalSub}
+                      >
+                        Original
+                      </button>
+                    )}
+                    {downloadedSubs
+                      .filter((sub) => sub.url !== originalSubtitleURL)
+                      .map((sub, i) => {
+                        const isActive = subtitleURL === sub.url;
+                        return (
+                          <button
+                            type="button"
+                            key={sub.url + i}
+                            className={`downloaded-subs-load-btn${isActive ? " active" : ""}`}
+                            onClick={() => loadSub(sub)}
+                          >
+                            {`${sub.title} - ${sub.size}`}
+                          </button>
+                        );
+                      })}
+                  </div>
+                )}
 
                 {videoData.parent_title && videoData.parent_hash &&(
                   <div className="video-player-series-pane">
