@@ -223,7 +223,7 @@ function Navbar(props) {
             </div>
             {showAddVideo && (
               <div className="add-debrid-video-navbar">
-                <DebridAddURLBox />
+                <DebridAddURLBox newtab={false}/>
               </div>
             )}
           </div>

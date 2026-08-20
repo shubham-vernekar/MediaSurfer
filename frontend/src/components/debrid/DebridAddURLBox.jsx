@@ -5,7 +5,11 @@ const DebridAddURLBox = (props) => {
   const [value, setValue] = useState("");
   const handleKeyDown = (e) => {
     if (e.key === "Enter" && value.trim()) {
-      window.open("/debrid/player?url=" + encodeURIComponent(value), "_blank");
+      if (props.newtab){
+        window.open('/debrid/player?url=' + encodeURIComponent(value), '_self');
+      }else{
+        window.open("/debrid/player?url=" + encodeURIComponent(value), "_blank");
+      }
     }
   };
 

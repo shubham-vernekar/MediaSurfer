@@ -25,7 +25,7 @@ function DebridAddVideoPage() {
           <div className="debrid-manager-title" onClick={() => window.open("/debrid/manager").focus()}> 
             ADD DEBRID VIDEO
           </div>
-          <DebridAddURLBox/>
+          <DebridAddURLBox newtab={false}/>
         </div>
       </div>
 

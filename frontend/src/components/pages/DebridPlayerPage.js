@@ -446,7 +446,7 @@ function DebridPlayerPage() {
                       <span className='video-player-button-text'>Download Subs</span>
                     </div>)}
                   
-                    <DebridAddURLBox/>
+                    <DebridAddURLBox newtab={false}/>
                 </div>
 
                 {downloadedSubs.length > 0 && (
@@ -529,6 +529,7 @@ function DebridPlayerPage() {
                   {debridError.parent && debridError.parent.hash && (
                     <div className="debrid-error-reupload" onClick={() => handleImportedReupload(debridError.parent.debrid_id, debridError.parent.hash)}>Re Upload Parent</div>)
                   }
+                  <DebridAddURLBox newtab={true}/>
                 </div>
               )}
             </div>
