@@ -179,7 +179,7 @@ const SearchRecommendations = (props) => {
               size={previewVideo["size"]}
               subtitleURL={previewVideo["subtitle_url"]}
               jtTrailerUrl={previewVideo["jt_data"]["j_trailer"]}
-              movieID={data["jt_data"]["j_movie_id"]}
+              movieID={previewVideo["jt_data"]["j_movie_id"]}
             />
           </div>
         )}

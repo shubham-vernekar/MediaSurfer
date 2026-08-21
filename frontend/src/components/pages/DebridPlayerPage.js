@@ -138,6 +138,8 @@ function DebridPlayerPage() {
         url: "/api/debrid/details",
         params: {
           debridURL: inputURL,
+          originalSubtitleURL: originalSubtitleURL,
+          videoTitle: videoTitle,
         },
         headers: {
           'Accept': 'application/json',

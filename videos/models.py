@@ -504,7 +504,6 @@ class Video(models.Model):
                 "j_sub": user_data_object.external_websites.get("j_sub", "").replace("{key}", self.movie_id),
                 "j_movie_id": self.movie_id,
             }
-             
         else:
             return {}
 
@@ -689,3 +688,50 @@ class DebridVideo(models.Model):
     #     self.deleted_at = timezone.now()
     #     self.save()
 
+
+class DebridExternalVideos(models.Model):
+
+    id = models.CharField(max_length=15, primary_key=True)
+    added = models.DateTimeField(default=timezone.now)
+    url = models.CharField(max_length=1024, blank=True, null=True)
+    title = models.CharField(max_length=2048)
+    size = models.FloatField(blank=True, null=True)
+    expired = models.BooleanField(default=False)
+    movie_id = models.CharField(max_length=25, blank=True, null=True)
+    progress = models.IntegerField(default=0, blank=True, null=True)
+    watch_time = models.IntegerField(default=0, blank=True, null=True)
+    extention = models.CharField(max_length=10, blank=True, null=True)
+    subtitle = models.CharField(max_length=1024, blank=True, null=True)
+    description = models.CharField(max_length=2048, blank=True, null=True)
+    duration = models.DurationField(blank=True, null=True)
+    width = models.IntegerField(blank=True, null=True)
+    height = models.IntegerField(blank=True, null=True)
+    views = models.IntegerField(default=0, blank=True, null=True)
+    recommended = models.BooleanField(default=False)
+    favourite = models.BooleanField(default=False)
+    search_text = models.CharField(max_length=4096, blank=True, null=True)
+    last_viewed = models.DateTimeField(blank=True, null=True)
+
+
+    def get_badge(self):
+        if not (self.width or self.height):
+            return "NA"
+        if  self.width < self.height:
+            return "VERTICAL"
+        if self.height > 2100 or self.width >3800:
+            return "4K UHD"
+        elif self.height > 1400 or self.width >2500:
+            return "2K QHD"
+        elif self.height > 1050 or self.width > 1900:
+            return "HD"
+        elif self.height > 700 or self.width > 1200:
+            return "720P"
+        elif self.height > 400 or self.width > 600:
+            return "SD"
+        elif self.height > 300 or self.width > 400:
+            return "360P"
+        else:
+            return "240P"
+    
+    def __str__(self):
+        return self.title

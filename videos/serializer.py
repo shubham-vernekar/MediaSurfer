@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Video, DebridVideo
+from .models import Video, DebridVideo, DebridExternalVideos
 
 class VideoListSerializer(serializers.ModelSerializer):
 
@@ -186,3 +186,50 @@ class DebridVideoSerializer(serializers.ModelSerializer):
     
     def get_poster(self, obj):
         return obj.get_poster()
+
+
+class DebridExternalVideoSerializer(serializers.ModelSerializer):
+
+    badge = serializers.SerializerMethodField(read_only=True)
+    subtitle_badge = serializers.SerializerMethodField(read_only=True)
+    subtitle_url = serializers.SerializerMethodField(read_only=True)
+    duration_seconds = serializers.SerializerMethodField(read_only=True)
+
+    class Meta:
+        model = DebridExternalVideos
+        fields = [
+            "id",
+            "added",
+            "url",
+            "title",
+            "size",
+            "expired",
+            "movie_id",
+            "progress",
+            "watch_time" ,
+            "extention",
+            "subtitle",
+            "description",
+            "duration",
+            "width",
+            "height",
+            "views",
+            "recommended",
+            "favourite",
+            'badge',
+            'special_tag',
+            'jt_data',
+            'duration_seconds', 
+        ]
+
+    def get_badge(self, obj):
+        return obj.get_badge()
+
+    def get_subtitle_badge(self, obj):
+        return obj.get_subtitle_badge()
+    
+    def get_duration_seconds(self, obj):
+        return obj.duration.seconds
+
+    def get_subtitle_url(self, obj):
+        return obj.get_subtitle_url()

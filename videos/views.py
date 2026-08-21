@@ -1,7 +1,7 @@
-from .models import Video, DebridVideo
+from .models import Video, DebridVideo, DebridExternalVideos
 from stars.models import Star
 from backend.models import Category
-from .serializer import VideoListSerializer, VideoSerializer, DebridVideoSerializer
+from .serializer import VideoListSerializer, VideoSerializer, DebridVideoSerializer, DebridExternalVideoSerializer
 from rest_framework import generics
 from django.conf import settings
 import subprocess
@@ -216,6 +216,16 @@ class DebridVideoListCreateAPIView(generics.ListCreateAPIView):
         qs = self.get_queryset()
         response.data["context"] = getattr(qs, "_search_context", "")
         return response
+
+
+class DebridExternalVideosListCreateAPIView(generics.ListCreateAPIView):
+    queryset = DebridExternalVideos.objects.all()
+    serializer_class = DebridExternalVideoSerializer
+
+    def get_queryset(self, *args, **kwargs):
+        qs = super().get_queryset(*args, **kwargs)
+        qs = qs.search(self.request.GET)
+        return qs
 
 class DebridVideoDeleteAPIView(generics.DestroyAPIView):
     queryset = DebridVideo.objects.all()

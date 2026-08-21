@@ -4,6 +4,7 @@ from . import views
 urlpatterns = [
     path('', views.VideoListCreateAPIView.as_view(), name='video-list'),
     path('debrid', views.DebridVideoListCreateAPIView.as_view(), name='debrid-videos-list'),
+    path('debrid-ext', views.DebridExternalVideosListCreateAPIView.as_view(), name='debrid-external-links-list'),
     path('<str:pk>/', views.VideoDetailAPIView.as_view(), name='video-detail'),
     path('debrid/<str:pk>/', views.DebridVideoDetailAPIView.as_view(), name='debrid-videos-detail'),
     path('<str:pk>/update', views.VideoUpdateAPIView.as_view(), name='video-update'),

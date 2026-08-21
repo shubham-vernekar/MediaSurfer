@@ -57,3 +57,7 @@
 .debrid-error-message{
     font-size: 1.3em;
 }
+
+.debrid-error-link{
+    margin-bottom: 0.5em;
+}

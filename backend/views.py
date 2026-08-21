@@ -7,7 +7,7 @@ from django.utils import timezone
 from rest_framework import generics
 from django.core.exceptions import FieldError
 from django.db.models import Q, F, ExpressionWrapper, BooleanField
-from videos.models import Video, DebridVideo, convert_url
+from videos.models import Video, DebridVideo, DebridExternalVideos, convert_url
 from videos.serializer import DebridVideoSerializer
 from stars.models import Star
 from videos.serializer import VideoListSerializer
@@ -636,14 +636,26 @@ class GetDebridDetails(generics.GenericAPIView):
 
             debrid_url = gator_data.get("download_link")
             subtitle_url = gator_data.get("subs")
-            debrid_url, title , extention, error = self.is_debrid_link(debrid_url)
+            debrid_dl_link, title , extention, error = self.is_debrid_link(debrid_url)
             title = gator_data.get("title")
         else:
-            debrid_url, title, extention, error = self.is_debrid_link(debrid_url)
+            debrid_dl_link, title, extention, error = self.is_debrid_link(debrid_url)
 
-        if debrid_url and is_valid_video_url(debrid_url):
-            debrid_url = unquote(debrid_url)
-            video_width, video_height, video_duration, video_size = get_debrid_info(debrid_url)
+        if debrid_dl_link and is_valid_video_url(debrid_dl_link):
+            debrid_dl_link = unquote(debrid_dl_link)
+            video_width, video_height, video_duration, video_size = get_debrid_info(debrid_dl_link)
+
+            debrid_ext_obj = DebridExternalVideos(
+                id = shortuuid.ShortUUID().random(length=12),
+                url = debrid_url,
+                title = title,
+                width = video_width,
+                height = video_height,
+                duration = video_duration,
+                size = video_size,
+                extention = extention,
+            )
+
             debrid_object = DebridVideo(
                 id = shortuuid.ShortUUID().random(length=12),
                 title = title,
@@ -656,8 +668,9 @@ class GetDebridDetails(generics.GenericAPIView):
 
             serializer = DebridVideoSerializer(debrid_object)
             data = serializer.data
-            data['url'] = debrid_url
+            data['url'] = debrid_dl_link
             if subtitle_url:
+                debrid_ext_obj.subtitle = subtitle_url
                 data['subtitle_url'] = subtitle_url
             qs = DebridVideo.objects.order_by('?')[:25]
             data["related_videos"] = DebridVideoSerializer(qs, many=True).data
@@ -666,6 +679,7 @@ class GetDebridDetails(generics.GenericAPIView):
             if j_id:
                 try:
                     user_data_object = UserLevelData.objects.latest('update_timestamp')
+                    debrid_ext_obj.movie_id = j_id
                     data["movie_id"] = j_id
                     data["jt_data"] = {
                         "j_trailer": user_data_object.external_websites.get("j_trailer", "").replace("{key}", j_id),
@@ -674,8 +688,19 @@ class GetDebridDetails(generics.GenericAPIView):
                     }
                 except UserLevelData.DoesNotExist:
                     pass
-            
+
+            if request.GET.get("originalSubtitleURL"):
+                debrid_ext_obj.subtitle = request.GET.get("originalSubtitleURL")
+    
+            if request.GET.get("videoTitle"):
+                debrid_ext_obj.title = request.GET.get("videoTitle")
+
+            debrid_ext_obj.save()
             return Response(data)
+
+        else:
+            if error == "Success":
+                error = f"Format not supported - {extention.upper()}"
 
         return Response(
                 {
