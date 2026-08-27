@@ -1,0 +1,158 @@
+.ext-video-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background-color: #1c1c1c;
+  border: 1px solid #2b2b2b;
+  border-radius: 8px;
+  padding: 12px 16px;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.ext-video-row:hover {
+  background-color: #262626;
+  border-color: #3a3a3a;
+}
+
+.ext-video-row-favorite {
+  border-left: 3px solid #ff0000;
+}
+
+.ext-video-row-expired {
+  opacity: 0.55;
+}
+
+.ext-video-row-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.ext-video-row-title-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ext-video-favorite-icon {
+  flex-shrink: 0;
+  color: #ff0000;
+}
+
+.ext-video-title {
+  color: #f2f2f2;
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ext-video-description {
+  color: #9a9a9a;
+  font-size: 12.5px;
+  margin-top: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ext-video-special-tag {
+  flex-shrink: 0;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background-color: #333;
+  color: #ddd;
+}
+
+.ext-tag-new {
+  background-color: #1f4d2e;
+  color: #7ee6a0;
+}
+
+.ext-tag-recommended {
+  background-color: #1f3a4d;
+  color: #7ec5e6;
+}
+
+.ext-tag-watched {
+  background-color: #333;
+  color: #aaa;
+}
+
+.ext-tag-favourite {
+  background-color: #4d1f2b;
+  color: #e67e9c;
+}
+
+.ext-tag-expired {
+  background-color: #4d1f1f;
+  color: #e67e7e;
+}
+
+.ext-video-row-meta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-shrink: 0;
+  color: #bdbdbd;
+  font-size: 12.5px;
+}
+
+.ext-video-badge {
+  font-size: 11px;
+  font-weight: 700;
+  color: #111;
+  background-color: #e0e0e0;
+  border-radius: 4px;
+  padding: 2px 6px;
+}
+
+.ext-video-meta-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.ext-video-subtitle-badge {
+  font-size: 10px;
+  font-weight: 700;
+  border: 1px solid #666;
+  border-radius: 3px;
+  padding: 1px 4px;
+  color: #ccc;
+}
+
+.ext-video-extension {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #888;
+}
+
+.ext-video-added {
+  color: #7a7a7a;
+  text-align: right;
+}
+
+@media (max-width: 768px) {
+  .ext-video-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .ext-video-row-meta {
+    flex-wrap: wrap;
+    gap: 10px;
+    width: 100%;
+  }
+
+  .ext-video-added {
+    text-align: left;
+  }
+}

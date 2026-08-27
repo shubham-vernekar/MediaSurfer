@@ -645,16 +645,26 @@ class GetDebridDetails(generics.GenericAPIView):
             debrid_dl_link = unquote(debrid_dl_link)
             video_width, video_height, video_duration, video_size = get_debrid_info(debrid_dl_link)
 
-            debrid_ext_obj = DebridExternalVideos(
-                id = shortuuid.ShortUUID().random(length=12),
+            debrid_ext_obj, created = DebridExternalVideos.objects.get_or_create(
                 url = debrid_url,
-                title = title,
-                width = video_width,
-                height = video_height,
-                duration = video_duration,
-                size = video_size,
-                extention = extention,
+                defaults = {
+                    "id": shortuuid.ShortUUID().random(length=12),
+                    "title": title,
+                    "width": video_width,
+                    "height": video_height,
+                    "duration": video_duration,
+                    "size": video_size,
+                    "extention": extention,
+                }
             )
+
+            if not created:
+                debrid_ext_obj.title = title
+                debrid_ext_obj.width = video_width
+                debrid_ext_obj.height = video_height
+                debrid_ext_obj.duration = video_duration
+                debrid_ext_obj.size = video_size
+                debrid_ext_obj.extention = extention
 
             debrid_object = DebridVideo(
                 id = shortuuid.ShortUUID().random(length=12),
@@ -689,11 +699,25 @@ class GetDebridDetails(generics.GenericAPIView):
                 except UserLevelData.DoesNotExist:
                     pass
 
+            data["debrid_ext_id"] = debrid_ext_obj.id
+            data["progress"] = debrid_ext_obj.progress
+            data["watch_time"] = debrid_ext_obj.watch_time
+            data["favourite"] = debrid_ext_obj.favourite
+
+            if not created:
+                data["views"] = debrid_ext_obj.views
+
             if request.GET.get("originalSubtitleURL"):
                 debrid_ext_obj.subtitle = request.GET.get("originalSubtitleURL")
     
             if request.GET.get("videoTitle"):
                 debrid_ext_obj.title = request.GET.get("videoTitle")
+
+            if request.GET.get("callbackID"):
+                debrid_ext_obj.cb_id = request.GET.get("callbackID")
+
+            debrid_ext_obj.last_viewed = timezone.now()
+            debrid_ext_obj.views += 1
 
             debrid_ext_obj.save()
             return Response(data)

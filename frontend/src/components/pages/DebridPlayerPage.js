@@ -24,7 +24,7 @@ function DebridPlayerPage() {
   const [originalSubtitleURL, SetOriginalSubtitleURL] = useState(searchParams.get("subs") || "");
   const [videoTitle, SetVideoTitle] = useState(searchParams.get("title") || "");
   const [callbackID, SetCallbackID] = useState(searchParams.get("cid") || "");
-  
+  const [externalDebridID, SetExternalDebridID] = useState(null);
 
   const [volume, SetVolume] = useState(0);
   const [progress, SetProgress] = useState(0);
@@ -37,6 +37,7 @@ function DebridPlayerPage() {
   const [favorite, SetFavorite] = useState(false);
   const [relatedVideos, SetRelatedVideos] = useState([]);
   const [callbackData, SetCallbackData] = useState([]);
+  const [externalDebridData, SetExternalDebridData] = useState([]);
   const [debridError, SetDebridError] = useState(null);
   const [downloadedSubs, SetDownloadedSubs] = useState([]);
   
@@ -140,6 +141,7 @@ function DebridPlayerPage() {
           debridURL: inputURL,
           originalSubtitleURL: originalSubtitleURL,
           videoTitle: videoTitle,
+          callbackID: callbackID,
         },
         headers: {
           'Accept': 'application/json',
@@ -153,6 +155,20 @@ function DebridPlayerPage() {
           document.title = response.data.title;
         }else{
           document.title = videoTitle;
+        }
+
+        if (response.data.debrid_ext_id) {
+          SetExternalDebridData(response.data);
+          SetExternalDebridID(response.data.debrid_ext_id);
+          if (!callbackID) {
+            SetProgress(response.data.progress)
+            SetWatchTime(response.data.watch_time)
+            SetFavorite(response.data.favourite)
+          }
+        }
+
+        if (response.data.views){
+          SetViews(response.data.views)
         }
 
         if (response.data.subtitle_url) {
@@ -246,21 +262,19 @@ function DebridPlayerPage() {
     }
 
     if (videoID){
-      sendProgressUpdate("/api/videos/debrid/" + videoData.id + "/update", videoData, progress, watchTime)
+      sendProgressUpdate("/api/videos/debrid/" + videoData.id + "/update", progress, watchTime)
     }else if (callbackID){
-      sendProgressUpdate("/api/videos/" + callbackID + "/update", callbackData, progress, watchTime)
+      sendProgressUpdate("/api/videos/" + callbackID + "/update", progress, watchTime)
+    }else if (externalDebridID){
+      sendProgressUpdate("/api/videos/debrid-ext/" + externalDebridID + "/update", progress, watchTime)
     }
   }
 
-
-  const sendProgressUpdate = (url, data, progress, watchTime) => {
+  const sendProgressUpdate = (url, progress, watchTime) => {
     axios({
-        method: "put",
+        method: "patch",
         url: url,
         data: {
-          id: data.id,
-          title: data.title,
-          url: data.url,
           progress: progress,
           watch_time: watchTime,
         },

@@ -14,6 +14,7 @@ urlpatterns = [
     path('<str:pk>/localdelete', views.LocalDeleteView.as_view(), name='video-local-delete'),
     path('<str:pk>/viewincr', views.VideoIncrementView.as_view(), name='video-view-increment'),
     path('debrid/<str:pk>/update', views.DebridVideoUpdateAPIView.as_view(), name='debrid-update'),
+    path('debrid-ext/<str:pk>/update', views.DebridExternalVideoUpdateAPIView.as_view(), name='debrid-external-links-update'),
     path('debrid/<str:pk>/viewincr', views.DebridVideoIncrementView.as_view(), name='debrid-view-increment'),
     path('debrid/<str:pk>/delete', views.DebridVideoDeleteAPIView.as_view(), name='debrid-local-delete'),
     path('recommended', views.VideoRecommendedAPIView.as_view(), name='video-recommendation'),

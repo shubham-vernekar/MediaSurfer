@@ -1,0 +1,19 @@
+.ext-video-list-container {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6em;
+  padding: 1.5em 10% 1.5em 10%;
+}
+
+.debrid-ext-page-filters-left{
+    margin-left: 10vw;
+    font-size: 0.8em;
+}
+
+.debrid-ext-page-filters-right{
+    margin-right: 5.1vw;
+}
+
+.debrid-external-links-container{
+    margin: 3rem 0 3rem 0;
+}

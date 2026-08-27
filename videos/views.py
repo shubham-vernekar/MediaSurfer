@@ -200,6 +200,14 @@ class DebridVideoUpdateAPIView(generics.UpdateAPIView):
 
     def perform_update(self, serializer):
         return super().perform_update(serializer)
+
+class DebridExternalVideoUpdateAPIView(generics.UpdateAPIView):
+    queryset = DebridExternalVideos.objects.all()
+    serializer_class = DebridExternalVideoSerializer
+    lookup_field = "pk"
+
+    def perform_update(self, serializer):
+        return super().perform_update(serializer)
     
 
 class DebridVideoListCreateAPIView(generics.ListCreateAPIView):
@@ -226,6 +234,12 @@ class DebridExternalVideosListCreateAPIView(generics.ListCreateAPIView):
         qs = super().get_queryset(*args, **kwargs)
         qs = qs.search(self.request.GET)
         return qs
+
+    def list(self, request, *args, **kwargs):
+        response = super().list(request, *args, **kwargs)
+        qs = self.get_queryset()
+        response.data["context"] = getattr(qs, "_search_context", "")
+        return response
 
 class DebridVideoDeleteAPIView(generics.DestroyAPIView):
     queryset = DebridVideo.objects.all()

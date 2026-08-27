@@ -15,6 +15,7 @@ import DebridManagerPage from "./pages/DebridManagerPage";
 import DebridPlayerPage from "./pages/DebridPlayerPage";
 import DebridAddVideoPage from "./pages/DebridAddVideoPage";
 import ScrpListPage from "./pages/ScrpListPage";
+import DebridExternalVideosPage from "./pages/DebridExternalVideosPage";
 
 function App() {
   return (
@@ -35,6 +36,7 @@ function App() {
           <Route path="/debrid/manager" element={<DebridManagerPage />} />
           <Route path="/debrid/player" element={<DebridPlayerPage />} />
           <Route path="/debrid/add" element={<DebridAddVideoPage />} />
+          <Route path="/debrid/external" element={<DebridExternalVideosPage />} />
           <Route path="" element={<HomePage />} />
         </Routes>
       </BrowserRouter>

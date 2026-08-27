@@ -689,11 +689,86 @@ class DebridVideo(models.Model):
     #     self.save()
 
 
+class DebridExternalVideosQuerySet(models.QuerySet):
+    def search(self, parameters):
+        query = parameters.get("query", "") or ""
+        query = query.lower()
+        favourite = parameters.get("favourite", None)
+        hiRes = parameters.get("hires", None)
+        sort_by = parameters.get("sort_by", None)
+        filter = (parameters.get("filter", "") or "").lower()
+
+        qs = self.order_by(F("last_viewed").desc(nulls_last=True), '-added')
+        search_context = []
+
+        query = re.sub(r"[\W_]", " ", query)
+        query = re.sub(r"\s+", " ", query).strip()
+
+        if filter == "favourites":
+            favourite = True
+
+        if filter == "hi-rez":
+            hiRes = True
+
+        if filter == "expired":
+            qs = qs.filter(Q(expired=True))
+            search_context.append("Only Expired")
+
+        if query:
+            search_context.append(query)
+            search_text_filter = reduce(operator.and_, (Q(search_text__icontains=w) for w in query.split()))
+            qs = qs.filter(Q(title__icontains=query) | search_text_filter)
+
+        if hiRes is not None:
+            if hiRes:
+                search_context.append("Only Hi-Res")
+            else:
+                search_context.append("Excluding Hi-Res")
+            try:
+                qs = qs.filter(Q(height__gt=1400) | Q(width__gt=2500))
+            except ValidationError:
+                qs = self.none()
+
+        if favourite is not None:
+            if favourite:
+                search_context.append("Only Favorites")
+            else:
+                search_context.append("Excluding Favorites")
+            try:
+                qs = qs.filter(Q(favourite=favourite))
+            except ValidationError:
+                qs = self.none()
+
+        if sort_by:
+            search_context.append(f"Sort By {sort_by}")
+            if sort_by in ("?", "-?"):
+                qs = qs.order_by("?")
+            else:
+                try:
+                    if sort_by.startswith('-'):
+                        qs = qs.order_by(F(sort_by[1:]).desc(nulls_last=True))
+                    else:
+                        qs = qs.order_by(F(sort_by).asc(nulls_last=True))
+                except (FieldError):
+                    qs = self.none()
+
+        qs._search_context = " ".join(search_context)
+        return qs
+
+
+class DebridExternalVideosManager(models.Manager):
+    def get_queryset(self, *args, **kwargs):
+        return DebridExternalVideosQuerySet(self.model, using=self._db)
+
+    def search(self, query):
+        return self.get_queryset().search(query)
+
+
 class DebridExternalVideos(models.Model):
 
     id = models.CharField(max_length=15, primary_key=True)
     added = models.DateTimeField(default=timezone.now)
-    url = models.CharField(max_length=1024, blank=True, null=True)
+    url = models.CharField(max_length=1024, blank=True, null=True, unique=True)
     title = models.CharField(max_length=2048)
     size = models.FloatField(blank=True, null=True)
     expired = models.BooleanField(default=False)
@@ -711,7 +786,40 @@ class DebridExternalVideos(models.Model):
     favourite = models.BooleanField(default=False)
     search_text = models.CharField(max_length=4096, blank=True, null=True)
     last_viewed = models.DateTimeField(blank=True, null=True)
+    cb_id = models.CharField(max_length=32, blank=True, null=True)
 
+    objects = DebridExternalVideosManager()
+
+    def save(self, *args, **kwargs):
+        parts = [self.title, self.description]
+        self.search_text = " ".join(filter(None, parts))
+        self.search_text = re.sub(r"[\W_]", " ", self.search_text)
+        self.search_text = re.sub(r"\s+", " ", self.search_text).strip().lower()
+        super().save(*args, **kwargs)
+
+    def get_subtitle_badge(self):
+        return bool(self.subtitle)
+
+    def get_subtitle_url(self):
+        return self.subtitle
+
+    def get_special_tag(self):
+        special_tag = ""
+
+        if self.recommended:
+            special_tag = "RECOMMENDED"
+
+        if (timezone.now() - self.added).days < 15:
+            special_tag = "NEW"
+
+        if self.progress and self.duration:
+            if self.progress > self.duration.seconds * 0.9 or (self.watch_time or 0) > 600:
+                special_tag = "WATCHED"
+
+        if self.favourite:
+            special_tag = "FAVOURITE"
+
+        return special_tag
 
     def get_badge(self):
         if not (self.width or self.height):

@@ -191,6 +191,7 @@ class DebridVideoSerializer(serializers.ModelSerializer):
 class DebridExternalVideoSerializer(serializers.ModelSerializer):
 
     badge = serializers.SerializerMethodField(read_only=True)
+    special_tag = serializers.SerializerMethodField(read_only=True)
     subtitle_badge = serializers.SerializerMethodField(read_only=True)
     subtitle_url = serializers.SerializerMethodField(read_only=True)
     duration_seconds = serializers.SerializerMethodField(read_only=True)
@@ -218,18 +219,24 @@ class DebridExternalVideoSerializer(serializers.ModelSerializer):
             "favourite",
             'badge',
             'special_tag',
-            'jt_data',
-            'duration_seconds', 
+            'subtitle_badge',
+            'subtitle_url',
+            'duration_seconds',
+            'cb_id',
+            'last_viewed',
         ]
 
     def get_badge(self, obj):
         return obj.get_badge()
 
+    def get_special_tag(self, obj):
+        return obj.get_special_tag()
+
     def get_subtitle_badge(self, obj):
         return obj.get_subtitle_badge()
     
     def get_duration_seconds(self, obj):
-        return obj.duration.seconds
+        return obj.duration.seconds if obj.duration else 0
 
     def get_subtitle_url(self, obj):
         return obj.get_subtitle_url()
