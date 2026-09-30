@@ -13,6 +13,7 @@ function ResponsivePlayer(props) {
   const currentTimeRef = useRef(null);
   const totalTimeRef = useRef(null);
   const previewImgRef = useRef(null);
+  const previewTimeRef = useRef(null);
   const thumbnailImgRef = useRef(null);
   const timelineContainerRef = useRef(null);
   const captionsRef = useRef(null);
@@ -190,13 +191,17 @@ function ResponsivePlayer(props) {
       const rect = timelineContainerRef.current.getBoundingClientRect();
       const percent =
         Math.min(Math.max(0, e.clientX - rect.x), rect.width) / rect.width;
+      const duration = videoRef.current.duration;
+      if (previewTimeRef.current && Number.isFinite(duration)) {
+        previewTimeRef.current.textContent = formatDuration(percent * duration);
+      }
       let previewImgNumber = Math.floor(percent * videoRef.current.duration);
-      let sprite_pos = videoRef.current.sprite_data[previewImgNumber];
+      let sprite_pos = videoRef.current.sprite_data?.[previewImgNumber];
       if (sprite_pos) {
         sprite_pos = sprite_pos.split("=");
         if (sprite_pos[1]) {
           sprite_pos = sprite_pos[1].split(",").filter(Boolean);
-          if (sprite_pos[1]) {
+          if (sprite_pos[1] && previewImgRef.current) {
             previewImgRef.current.style.backgroundPosition =
               "-" + sprite_pos[0] + "px -" + sprite_pos[1] + "px";
           }
@@ -750,6 +755,7 @@ const handleProgress = () => {
         rewindFiveSeconds={rewindFiveSeconds}
         volumeInput={volumeInput}
         previewImgRef={previewImgRef}
+        previewTimeRef={previewTimeRef}
         timelineContainerRef={timelineContainerRef}
       ></VideoControls>
 

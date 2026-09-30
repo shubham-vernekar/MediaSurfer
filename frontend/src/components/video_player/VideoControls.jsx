@@ -8,6 +8,7 @@ function VideoControls(props) {
       <TimeLine
         sprite={props.sprite}
         previewImgRef={props.previewImgRef}
+        previewTimeRef={props.previewTimeRef}
         timelineContainerRef={props.timelineContainerRef}
       ></TimeLine>
       <div className="controls">

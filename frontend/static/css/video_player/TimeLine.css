@@ -70,6 +70,35 @@
     --scale: 1;
   }
 
+  .video-container.scrubbing .preview-time,
+  .timeline-container:hover .preview-time {
+    display: block;
+  }
+
+  .timeline .preview-time {
+    position: absolute;
+    left: calc(var(--preview-position) * 100%);
+    top: -0.5rem;
+    transform: translate(-50%, -100%);
+    padding: 2px 6px;
+    border-radius: 0.25rem;
+    background-color: rgba(0, 0, 0, 0.8);
+    color: white;
+    font-size: 0.8rem;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    pointer-events: none;
+    display: none;
+    z-index: 1;
+  }
+
+  /* When a sprite preview exists, overlay the time on the bottom of the image */
+  .timeline .preview-time.with-sprite {
+    top: -1rem;
+    margin-top: -6px;
+  }
+
   .timeline .preview-img {
     position: absolute;
     height: 80px;

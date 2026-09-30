@@ -13,6 +13,12 @@ function TimeLine(props) {
     <div className="timeline-container" ref={props.timelineContainerRef}>
       <div className="timeline">
         {props.sprite && (<div className="preview-img" ref={props.previewImgRef} style={previewImageStyle}></div>)}
+        <div
+          className={`preview-time${props.sprite ? " with-sprite" : ""}`}
+          ref={props.previewTimeRef}
+        >
+          0:00
+        </div>
         <div className="buffered-bar"></div>
         <div className="thumb-indicator"></div>
       </div>
