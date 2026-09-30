@@ -462,7 +462,7 @@ function DebridPlayerPage() {
                       <span className='video-player-button-text'>Download Subs</span>
                     </div>)}
                   
-                    <DebridAddURLBox newtab={false}/>
+                    <DebridAddURLBox newtab={true}/>
                 </div>
 
                 {downloadedSubs.length > 0 && (

@@ -171,6 +171,8 @@ function DebridExternalVideosPage() {
             size={data["size"]}
             added={data["added"]}
             lastViewed={data["last_viewed"]}
+            progress={data["progress"]}
+            watchTime={data["watch_time"]}
             badge={data["badge"]}
             specialTag={data["special_tag"]}
             expired={data["expired"]}

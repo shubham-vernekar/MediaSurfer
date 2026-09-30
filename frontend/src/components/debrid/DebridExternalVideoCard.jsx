@@ -22,6 +22,20 @@ const getRelativeTime = (dateStr) => {
   }
 };
 
+const formatWatchTime = (totalSeconds) => {
+  const seconds = Math.floor(totalSeconds);
+  const hrs = Math.floor(seconds / 3600);
+  const mins = Math.floor((seconds % 3600) / 60);
+
+  if (hrs > 0) {
+    return `${hrs} hr${hrs === 1 ? "" : "s"} ${mins} min${mins === 1 ? "" : "s"}`;
+  } else if (mins > 0) {
+    return `${mins} min${mins === 1 ? "" : "s"}`;
+  } else {
+    return `${seconds} s`;
+  }
+};
+
 const DebridExternalVideoCard = (props) => {
 
   const handleOpen = () => {
@@ -53,6 +67,14 @@ const DebridExternalVideoCard = (props) => {
         {props.description && (
           <div className="ext-video-description">{props.description}</div>
         )}
+        {props.progress > 0 && props.duration > 0 && (
+          <div className="ext-video-progress-track">
+            <div
+              className="ext-video-progress-fill"
+              style={{ width: `${Math.min(100, Math.max(0, (props.progress / props.duration) * 100))}%` }}
+            />
+          </div>
+        )}
       </div>
 
       <div className="ext-video-row-meta">
@@ -83,6 +105,16 @@ const DebridExternalVideoCard = (props) => {
           </svg>
           {props.views || 0}
         </div>
+
+        {props.watchTime > 0 && (
+          <div className="ext-video-meta-item ext-video-watchtime" title="Total watch time">
+            <svg width="13" height="13" fill="currentColor" viewBox="0 0 16 16">
+              <path d="M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8ZM1.173 8a13.134 13.134 0 0 1 1.66-2.043C4.12 4.668 5.88 3.5 8 3.5c2.12 0 3.879 1.168 5.168 2.457A13.134 13.134 0 0 1 14.828 8c-.058.087-.122.183-.195.288-.335.48-.83 1.12-1.465 1.755C11.879 11.332 10.119 12.5 8 12.5c-2.12 0-3.879-1.168-5.168-2.457A13.134 13.134 0 0 1 1.172 8Z"/>
+              <path d="M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5ZM4.5 8a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0Z"/>
+            </svg>
+            {formatWatchTime(props.watchTime)}
+          </div>
+        )}
 
         {props.subtitleBadge && (
           <div className="ext-video-meta-item ext-video-subtitle-badge" title="Subtitles available">CC</div>
