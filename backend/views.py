@@ -19,7 +19,7 @@ import glob
 import shutil
 import datetime
 import tempfile
-import random
+import time
 import sys
 from django.conf import settings
 import json
@@ -598,6 +598,13 @@ class GetWebScrDataList(generics.GenericAPIView):
         return JsonResponse(response)
 
 class GetDebridDetails(generics.GenericAPIView):
+    
+
+    def __init__(self):
+        self.VIDEO_EXTENSIONS = {".mp4", ".mkv", ".ts", ".avi"}
+        self.APIHeaders = {"Authorization": f"Bearer {settings.DEBRID_API_KEY}"}
+        self.BASE_URL = "https://api.real-debrid.com/rest/1.0"
+
 
     def is_debrid_link(self, url):
         hostname = urlparse(url).hostname or ""
@@ -616,10 +623,90 @@ class GetDebridDetails(generics.GenericAPIView):
         matches = re.findall(r"([a-zA-Z]{3,5}-\d{3,4})", key)
         if matches:
             return matches[0]
-            
-            
+
+    def get_torrent_info(self, torrent_id):
+        try:
+            r = requests.get(
+                f"{self.BASE_URL}/torrents/info/{torrent_id}",
+                headers=self.APIHeaders,
+                timeout=15,
+            )
+            r.raise_for_status()
+            return r.json()
+        except requests.RequestException as e:
+            return {}
+
+    def add_magnet(self, magnet):
+        try:
+            r = requests.post(
+                f"{self.BASE_URL}/torrents/addMagnet",
+                headers=self.APIHeaders,
+                data={"magnet": magnet},
+                timeout=30,
+            )
+            r.raise_for_status()
+            return r.json().get("id")
+        except requests.RequestException as e:
+            return None
+
+    def select_video_files(self, torrent_id):
+
+        time.sleep(2)  # Give RD a moment to index files after addMagnet
+        info = self.get_torrent_info(torrent_id)
+        files = info.get("files", [])
+
+        if not files:
+            file_ids = "all"
+        else:
+            video_ids = [
+                str(f["id"])
+                for f in files
+                if any(f["path"].lower().endswith(ext) for ext in self.VIDEO_EXTENSIONS)
+            ]
+            if video_ids:
+                file_ids = ",".join(video_ids)
+            else:
+                file_ids = "all"
+        try:
+            response = requests.post(
+                f"{self.BASE_URL}/torrents/selectFiles/{torrent_id}",
+                headers=self.APIHeaders,
+                data={"files": file_ids},
+                timeout=30
+            )
+            response.raise_for_status()
+            return True
+        except requests.RequestException as e:
+            return False
+    
+
     def get(self, request):
         debrid_url = request.GET.get("debridURL")
+        if "magnet:?" in debrid_url:
+            torrent_id = self.add_magnet(debrid_url)
+            if torrent_id:
+                link_found = self.select_video_files(torrent_id)
+                if link_found:
+                    info = self.get_torrent_info(torrent_id)
+                    debrid_url = info.get("links")[0]
+
+        if "pbtext:?" in debrid_url:
+            out = StringIO()
+            print ('find_bay "', debrid_url.replace("pbtext:?", ""))
+            call_command('find_bay', key=debrid_url.replace("pbtext:?", ""), stdout=out)
+            debrid_url = out.getvalue().strip()
+            if not debrid_url:
+                tpb_query = request.GET.get("debridURL","").replace("pbtext:?", "").split("(")[0].split("]")[-1].strip()
+                return Response({
+                        "error": "No Videos Found",
+                        "debrid_link": settings.TPB_BASE + "/search/" + tpb_query + "/1/3/0",
+                        "status":"Invalid URL",
+                        "title": request.GET.get("debridURL","").replace("pbtext:?", ""),
+                        "parent": "",
+                    },
+                    status=status.HTTP_502_BAD_GATEWAY
+                )
+
         movie_id = self.get_movie_id(debrid_url)
 
         subtitle_url = ""
